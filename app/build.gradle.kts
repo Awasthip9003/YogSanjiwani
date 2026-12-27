@@ -1,4 +1,7 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.net.HttpURLConnection
+import java.net.URI
+import java.security.MessageDigest
 
 plugins {
   alias(libs.plugins.android.application)
@@ -79,6 +82,77 @@ secrets {
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
+val sherpaAarVersion = "1.13.8"
+val sherpaAarSha256 = "0dca55c15b73ddfe1e36a9f969b413ec357f94984344a51278595e29aa05fbd8"
+val sherpaAarFile = layout.projectDirectory.file("libs/sherpa-onnx.aar").asFile
+val sherpaAarUrl =
+  "https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/main/android/aar/$sherpaAarVersion/sherpa-onnx-static-link-onnxruntime-$sherpaAarVersion.aar"
+
+// Ensure sherpa-onnx.aar is present locally when building from a GitHub clone
+// where large binary AAR files may be skipped during export/sync.
+if (!sherpaAarFile.exists()) {
+  logger.lifecycle("Downloading sherpa-onnx Android AAR ($sherpaAarVersion) to ${sherpaAarFile.path}...")
+  sherpaAarFile.parentFile.mkdirs()
+  val tmpFile = file("${sherpaAarFile.path}.tmp")
+  try {
+    var currentUrl = sherpaAarUrl
+    var redirects = 0
+    while (redirects < 5) {
+      val conn = URI(currentUrl).toURL().openConnection() as HttpURLConnection
+      conn.instanceFollowRedirects = false
+      conn.connectTimeout = 30_000
+      conn.readTimeout = 120_000
+      val code = conn.responseCode
+      if (code in 300..399) {
+        val location = conn.getHeaderField("Location")
+          ?: throw GradleException("Redirect ($code) without Location header from $currentUrl")
+        conn.disconnect()
+        currentUrl = URI(currentUrl).resolve(location).toString()
+        redirects++
+      } else if (code in 200..299) {
+        conn.inputStream.use { input ->
+          tmpFile.outputStream().use { output -> input.copyTo(output) }
+        }
+        conn.disconnect()
+        break
+      } else {
+        conn.disconnect()
+        throw GradleException("HTTP $code while downloading $currentUrl")
+      }
+    }
+    if (!tmpFile.exists() || tmpFile.length() == 0L) {
+      throw GradleException("Downloaded file is empty after $redirects redirects")
+    }
+    val digest = MessageDigest.getInstance("SHA-256")
+    tmpFile.inputStream().use { input ->
+      val buffer = ByteArray(8192)
+      var read = input.read(buffer)
+      while (read != -1) {
+        digest.update(buffer, 0, read)
+        read = input.read(buffer)
+      }
+    }
+    val actualSha256 = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+    if (!actualSha256.equals(sherpaAarSha256, ignoreCase = true)) {
+      tmpFile.delete()
+      throw GradleException(
+        "SHA-256 mismatch for sherpa-onnx.aar: expected $sherpaAarSha256, got $actualSha256"
+      )
+    }
+    if (!tmpFile.renameTo(sherpaAarFile)) {
+      tmpFile.copyTo(sherpaAarFile, overwrite = true)
+      tmpFile.delete()
+    }
+  } catch (e: Exception) {
+    tmpFile.delete()
+    throw GradleException(
+      "Missing app/libs/sherpa-onnx.aar and automatic download failed. " +
+        "Download manually from $sherpaAarUrl and save as app/libs/sherpa-onnx.aar. Cause: ${e.message}",
+      e
+    )
+  }
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
