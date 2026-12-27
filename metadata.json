@@ -1,0 +1,6 @@
+{
+  "name": "योगसंजीवनी",
+  "description": "दररोज २० मिनिटे निरोगी आयुष्यासाठी मराठमोळे दैनिक योग, प्राणायाम आणि आवाज मार्गदर्शन अॅप.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
