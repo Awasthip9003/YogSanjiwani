@@ -185,8 +185,8 @@ object WellnessPlanGenerator {
                     en = "Rest & Calm Breath"
                 )
                 week == 1 -> LocalizedText(
-                    mr = "पाया व सवय (आठवडा १)",
-                    hi = "नींव व आदत (सप्ताह १)",
+                    mr = "पाया व सवय",
+                    hi = "नींव व आदत",
                     en = "Foundation Flow"
                 )
                 week == 2 -> LocalizedText(

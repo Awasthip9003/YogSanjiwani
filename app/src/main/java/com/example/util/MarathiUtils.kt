@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.data.AppLanguage
 import java.util.Calendar
 
 object MarathiUtils {
@@ -37,11 +38,56 @@ object MarathiUtils {
 
     fun greetingForCurrentTime(): String {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        return when (hour) {
-            in 4..11 -> "सुप्रभात! आरोग्य हीच खरी संपत्ती आहे."
-            in 12..16 -> "नमस्कार! दुपारच्या विश्रांतीनंतर मन शांत करा."
-            else -> "शुभ संध्या! दिवसभराचा ताण हलका करूया."
+        return greetingForHour(hour, AppLanguage.MARATHI, "")
+    }
+
+    fun shortGreetingForHour(hour: Int, language: AppLanguage, userName: String = ""): String {
+        val cleanName = userName.trim()
+        val salutation = when (language) {
+            AppLanguage.MARATHI -> when (hour) {
+                in 4..11 -> "सुप्रभात"
+                in 12..16 -> "नमस्कार"
+                else -> "शुभ संध्या"
+            }
+            AppLanguage.HINDI -> when (hour) {
+                in 4..11 -> "सुप्रभात"
+                in 12..16 -> "नमस्ते"
+                else -> "शुभ संध्या"
+            }
+            AppLanguage.ENGLISH -> when (hour) {
+                in 4..11 -> "Good morning"
+                in 12..16 -> "Good afternoon"
+                else -> "Good evening"
+            }
         }
+        return if (cleanName.isNotEmpty()) "$salutation, $cleanName!" else "$salutation!"
+    }
+
+    fun greetingForHour(hour: Int, language: AppLanguage, userName: String = ""): String {
+        val head = shortGreetingForHour(hour, language, userName)
+        val tail = when (language) {
+            AppLanguage.MARATHI -> when (hour) {
+                in 4..11 -> "आरोग्य हीच खरी संपत्ती आहे."
+                in 12..16 -> "दुपारच्या विश्रांतीनंतर मन शांत करा."
+                else -> "दिवसभराचा ताण हलका करूया."
+            }
+            AppLanguage.HINDI -> when (hour) {
+                in 4..11 -> "स्वास्थ्य ही सच्ची संपत्ति है।"
+                in 12..16 -> "दोपहर के विश्राम के साथ मन शांत करें।"
+                else -> "दिन भर का तनाव हल्का करें।"
+            }
+            AppLanguage.ENGLISH -> when (hour) {
+                in 4..11 -> "Health is true wealth."
+                in 12..16 -> "Pause and refresh your mind."
+                else -> "Release the day's stress gently."
+            }
+        }
+        return "$head $tail"
+    }
+
+    fun shortGreetingForCurrentTime(language: AppLanguage, userName: String = ""): String {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return shortGreetingForHour(hour, language, userName)
     }
 
     fun todayKey(): String {

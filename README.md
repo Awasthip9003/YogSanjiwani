@@ -90,8 +90,9 @@ cd <your-repo-folder>
 
 ---
 
-## GitHub बद्दल नोंद
+## GitHub Actions व CI बद्दल नोंद
 
 - या प्रोजेक्टमध्ये `app/libs/sherpa-onnx.aar` चे ऑटो-डाउनलोड लॉजिक जोडलेले असल्याने बायनरी `.aar` फाईल रिपॉझिटरीमध्ये नसली तरी Android Studio/Gradle बिल्ड यशस्वीरीत्या पूर्ण होतो.
-- लक्षात घ्या: रूट मधील `build-signed-apk-v2.yml` हा **Web/Capacitor** प्रोजेक्टसाठीचा वर्कफ्लो आहे; या नेटिव्ह **Kotlin/Gradle Android** अॅपसाठी `./gradlew :app:assembleDebug` किंवा Android Studio मधून थेट बिल्ड वापरावा.
+- नेटिव्ह **Kotlin/Gradle Android** अॅपसाठी [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml) वर्कफ्लो जोडलेला आहे जो `:app:testDebugUnitTest` आणि `:app:assembleDebug` चालवतो.
+- रूट मधील जुना `build-signed-apk-v2.yml` हा **Web/Capacitor** प्रोजेक्टसाठीचा नमुना वर्कफ्लो होता; नेटिव्ह अॅपसाठी तो वापरू नका.
 - API कीज आणि कीस्टोअर पासवर्ड कधीही कोडमध्ये किंवा GitHub वर थेट ठेवू नका (`.env` / GitHub Secrets वापरा).

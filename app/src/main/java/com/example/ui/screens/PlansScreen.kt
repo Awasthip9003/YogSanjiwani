@@ -421,7 +421,7 @@ fun PlansScreen(
                                 if (progress.autoQueueLoopEnabled) {
                                     Icon(
                                         imageVector = Icons.Rounded.Loop,
-                                        contentDescription = "Auto-loop enabled",
+                                        contentDescription = strings.loopWord,
                                         tint = c.lavender,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -446,7 +446,11 @@ fun PlansScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Edit queue",
+                                contentDescription = when (lang) {
+                                    AppLanguage.MARATHI -> "क्रम बदला"
+                                    AppLanguage.HINDI -> "क्रम बदलें"
+                                    AppLanguage.ENGLISH -> "Edit queue"
+                                },
                                 tint = c.inkSecondary
                             )
                         }
@@ -461,7 +465,11 @@ fun PlansScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = "Start queue",
+                                    contentDescription = when (lang) {
+                                        AppLanguage.MARATHI -> "क्रम सुरू करा"
+                                        AppLanguage.HINDI -> "क्रम शुरू करें"
+                                        AppLanguage.ENGLISH -> "Start queue"
+                                    },
                                     tint = if (c.isDark) ObsidianDeep else PureWhite,
                                     modifier = Modifier.size(24.dp)
                                 )
@@ -507,7 +515,15 @@ fun PlansScreen(
                         trailingIcon = {
                             if (searchQuery.isNotBlank()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear", tint = c.inkSecondary)
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = when (lang) {
+                                            AppLanguage.MARATHI -> "साफ करा"
+                                            AppLanguage.HINDI -> "साफ करें"
+                                            AppLanguage.ENGLISH -> "Clear search"
+                                        },
+                                        tint = c.inkSecondary
+                                    )
                                 }
                             }
                         },
@@ -582,20 +598,59 @@ fun PlansScreen(
 
             if (filteredRoutines.isEmpty()) {
                 item {
-                    Text(
-                        text = when (lang) {
-                            AppLanguage.MARATHI -> "या शोधासाठी कोणतेही पॅकेज सापडले नाही."
-                            AppLanguage.HINDI -> "इस खोज के लिए कोई पैकेज नहीं मिला।"
-                            AppLanguage.ENGLISH -> "No routines matched your search."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.inkSecondary,
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = c.card.copy(alpha = if (c.isDark) 0.78f else 0.94f),
+                        border = BorderStroke(1.dp, c.glassStroke),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.MARATHI -> "या शोधासाठी कोणतेही पॅकेज सापडले नाही."
+                                    AppLanguage.HINDI -> "इस खोज के लिए कोई पैकेज नहीं मिला।"
+                                    AppLanguage.ENGLISH -> "No routines matched your search."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.inkSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                onClick = {
+                                    searchQuery = ""
+                                    selectedCategory = null
+                                },
+                                shape = RoundedCornerShape(50),
+                                color = c.primary.copy(alpha = 0.16f),
+                                modifier = Modifier.testTag("plans_reset_filter_btn")
+                            ) {
+                                Text(
+                                    text = when (lang) {
+                                        AppLanguage.MARATHI -> "सर्व पहा"
+                                        AppLanguage.HINDI -> "सभी देखें"
+                                        AppLanguage.ENGLISH -> "Show All"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = c.primary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
             items(filteredRoutines, key = { "standalone_${it.id}" }) { routine ->
+                val estCal = remember(routine.id, progress.weightKg) {
+                    WellnessPlanGenerator.estimateCalories(routine, progress.weightKg)
+                }
                 Surface(
                     onClick = { onStartRoutine(routine.id) },
                     shape = RoundedCornerShape(20.dp),
@@ -634,7 +689,7 @@ fun PlansScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = routine.displayAudience(lang),
+                                text = "${routine.displayAudience(lang)} • ~${strings.formatCalories(estCal, lang)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = c.inkSecondary,
                                 maxLines = 1,
@@ -706,7 +761,11 @@ private fun PlanDayChecklistRow(
             ) {
                 Icon(
                     imageVector = if (isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                    contentDescription = "Mark day ${item.dayNumber}",
+                    contentDescription = when (language) {
+                        AppLanguage.MARATHI -> "दिवस ${strings.formatDigits(item.dayNumber, language)} पूर्ण चिन्हांकित करा"
+                        AppLanguage.HINDI -> "दिन ${strings.formatDigits(item.dayNumber, language)} पूर्ण चिह्नित करें"
+                        AppLanguage.ENGLISH -> "Mark day ${item.dayNumber} complete"
+                    },
                     tint = if (isCompleted) c.peach else c.inkSecondary
                 )
             }

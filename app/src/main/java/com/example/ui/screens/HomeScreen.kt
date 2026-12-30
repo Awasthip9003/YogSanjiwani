@@ -7,7 +7,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,12 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Menu
@@ -51,7 +46,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,11 +79,10 @@ import com.example.data.YogaRoutinesRepository
 import com.example.ui.YogaUiState
 import com.example.ui.components.AppBottomNav
 import com.example.ui.components.AutoLoopYogaGifContainer
-import com.example.ui.components.poseDrawableRes
 import com.example.ui.components.rememberGifImageLoader
 import com.example.ui.theme.GlassFill
-import com.example.ui.theme.GlassFillDark
 import com.example.ui.theme.GlassStroke
+import com.example.util.MarathiUtils
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import com.example.ui.theme.LavenderAccent
@@ -192,6 +185,7 @@ fun HomeScreen(
             item {
                 HomeTopBar(
                     strings = strings,
+                    language = lang,
                     userAvatarPath = uiState.userProgress.userAvatarPath,
                     bellEnabled = uiState.userProgress.bellEnabled,
                     isDark = c.isDark,
@@ -209,11 +203,10 @@ fun HomeScreen(
                     modifier = Modifier.padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    val shortGreeting = when (lang) {
-                        AppLanguage.MARATHI -> if (uiState.userProgress.userName.isNotBlank()) "सुप्रभात, ${uiState.userProgress.userName}!" else "सुप्रभात!"
-                        AppLanguage.HINDI -> if (uiState.userProgress.userName.isNotBlank()) "सुप्रभात, ${uiState.userProgress.userName}!" else "सुप्रभात!"
-                        AppLanguage.ENGLISH -> if (uiState.userProgress.userName.isNotBlank()) "Hello ${uiState.userProgress.userName}!" else "Hello!"
-                    }
+                    val shortGreeting = MarathiUtils.shortGreetingForCurrentTime(
+                        language = lang,
+                        userName = uiState.userProgress.userName
+                    )
                     Text(
                         text = shortGreeting,
                         style = MaterialTheme.typography.titleMedium,
@@ -350,7 +343,7 @@ fun HomeScreen(
                     streakDays = progress.streakDays,
                     totalSessions = progress.totalCaloriesBurned,
                     totalMinutes = progress.totalMinutesPracticed,
-                    middleLabel = "kcal",
+                    middleLabel = strings.kcalShort,
                     voiceEnabled = progress.voiceEnabled,
                     musicEnabled = progress.musicEnabled,
                     onToggleVoice = onToggleVoice,
@@ -422,7 +415,11 @@ fun HomeScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = "Start quick breathing",
+                                    contentDescription = when (lang) {
+                                        AppLanguage.MARATHI -> "त्वरित शांत श्वास सुरू करा"
+                                        AppLanguage.HINDI -> "त्वरित शांत श्वास शुरू करें"
+                                        AppLanguage.ENGLISH -> "Start quick breathing"
+                                    },
                                     tint = if (c.isDark) ObsidianDeep else PureWhite,
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -496,12 +493,12 @@ fun HomeScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Loop,
-                                                contentDescription = "Auto-loop on",
+                                                contentDescription = strings.loopWord,
                                                 tint = c.lavender,
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Text(
-                                                text = "Loop",
+                                                text = strings.loopWord,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = c.lavender
@@ -529,7 +526,11 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Edit task queue",
+                                contentDescription = when (lang) {
+                                    AppLanguage.MARATHI -> "टास्क क्रम बदला"
+                                    AppLanguage.HINDI -> "टास्क क्रम बदलें"
+                                    AppLanguage.ENGLISH -> "Edit task queue"
+                                },
                                 tint = c.inkSecondary
                             )
                         }
@@ -544,7 +545,11 @@ fun HomeScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = "Start task queue",
+                                    contentDescription = when (lang) {
+                                        AppLanguage.MARATHI -> "टास्क क्रम सुरू करा"
+                                        AppLanguage.HINDI -> "टास्क क्रम शुरू करें"
+                                        AppLanguage.ENGLISH -> "Start task queue"
+                                    },
                                     tint = if (c.isDark) ObsidianDeep else PureWhite,
                                     modifier = Modifier.size(24.dp)
                                 )
@@ -603,8 +608,10 @@ fun HomeScreen(
                                 }
                             } + primaryDaily
                         itemsIndexed(carouselRoutines) { index, routine ->
+                            val cardCalories = WellnessPlanGenerator.estimateCalories(routine, progress.weightKg)
                             RecommendedGlowCard(
                                 routine = routine,
+                                estimatedCalories = cardCalories,
                                 customGifPath = progress.customGifPaths[routine.steps.first().id],
                                 gifImageLoader = gifImageLoader,
                                 strings = strings,
@@ -659,6 +666,7 @@ fun HomeScreen(
 @Composable
 private fun HomeTopBar(
     strings: UiStrings,
+    language: AppLanguage,
     userAvatarPath: String,
     bellEnabled: Boolean,
     isDark: Boolean,
@@ -714,7 +722,11 @@ private fun HomeTopBar(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = if (isDark) "Light mode" else "Dark mode",
+                        contentDescription = when (language) {
+                            AppLanguage.MARATHI -> if (isDark) "लाईट मोड" else "डार्क मोड"
+                            AppLanguage.HINDI -> if (isDark) "लाइट मोड" else "डार्क मोड"
+                            AppLanguage.ENGLISH -> if (isDark) "Switch to light mode" else "Switch to dark mode"
+                        },
                         tint = if (isDark) TurmericAccent else c.primary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -898,7 +910,7 @@ private fun PersonalizedCourseHomeCard(
                 }
 
                 Text(
-                    text = "${course.displayAudience(language)} • ~${strings.formatDigits(estimatedCalories, language)} kcal",
+                    text = "${course.displayAudience(language)} • ~${strings.formatCalories(estimatedCalories, language)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = c.inkSecondary,
                     fontWeight = FontWeight.SemiBold
@@ -1232,6 +1244,7 @@ private fun MiniStat(value: String, label: String, tint: Color) {
 @Composable
 private fun RecommendedGlowCard(
     routine: YogaRoutine,
+    estimatedCalories: Int,
     customGifPath: String?,
     gifImageLoader: coil.ImageLoader,
     strings: UiStrings,
@@ -1336,9 +1349,11 @@ private fun RecommendedGlowCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${strings.formatDigits(routine.steps.size, language)} ${strings.stepWord}",
+                        text = "${strings.formatDigits(routine.steps.size, language)} ${strings.stepWord} • ~${strings.formatCalories(estimatedCalories, language)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = PureWhite.copy(alpha = 0.82f)
+                        color = PureWhite.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(modifier = Modifier.width(6.dp))
@@ -1436,184 +1451,6 @@ private fun DarkGlassSubhashitCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SelectedStepsGlassPreview(
-    routine: YogaRoutine,
-    strings: UiStrings,
-    language: AppLanguage,
-    onStart: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val c = yogColors
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = c.card.copy(alpha = if (c.isDark) 0.88f else 0.98f),
-        border = BorderStroke(1.dp, c.glassStroke),
-        shadowElevation = if (c.isDark) 0.dp else 6.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = strings.previewStepsTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = c.inkAccentSoft
-                )
-                Icon(
-                    imageVector = Icons.Rounded.Bookmark,
-                    contentDescription = null,
-                    tint = c.peach,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            routine.steps.forEach { step ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (c.isDark) Color.White.copy(alpha = 0.06f) else c.cardElevated)
-                        .clickable { onStart() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (c.isDark) SageGlow.copy(alpha = 0.45f) else c.primary.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, if (c.isDark) GlassStroke else c.primary.copy(alpha = 0.3f)),
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = strings.formatDigits(step.stepNumber, language),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (c.isDark) PureWhite else c.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = step.displayTitle(language),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = c.inkPrimary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = step.displaySubtitle(language),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = c.inkSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = strings.formatMinutes(step.durationSeconds, language),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.peach,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Floating translucent glassmorphic bottom navigation pill matching the reference center screen.
- */
-@Composable
-private fun FloatingGlassBottomNav(
-    strings: UiStrings,
-    musicEnabled: Boolean,
-    onHomeClick: () -> Unit,
-    onExploreClick: () -> Unit,
-    onMusicToggle: () -> Unit,
-    onProfileClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val c = yogColors
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = c.glassFillBar,
-        border = BorderStroke(1.dp, c.glassStroke),
-        shadowElevation = 12.dp,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NavGlassIcon(
-                icon = Icons.Rounded.Home,
-                contentDescription = strings.appName,
-                active = true,
-                onClick = onHomeClick,
-                testTag = "bottom_nav_home"
-            )
-            NavGlassIcon(
-                icon = Icons.Rounded.Explore,
-                contentDescription = strings.startDailyCta,
-                active = false,
-                onClick = onExploreClick,
-                testTag = "bottom_nav_play"
-            )
-            NavGlassIcon(
-                icon = if (musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.Tune,
-                contentDescription = strings.musicBtn,
-                active = false,
-                onClick = onMusicToggle,
-                testTag = "bottom_nav_music"
-            )
-            NavGlassIcon(
-                icon = Icons.Rounded.Person,
-                contentDescription = strings.profileTitle,
-                active = false,
-                onClick = onProfileClick,
-                testTag = "bottom_nav_profile"
-            )
-        }
-    }
-}
-
-@Composable
-private fun NavGlassIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    testTag: String
-) {
-    val c = yogColors
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (active) (if (c.isDark) PureWhite else c.primary) else Color.Transparent,
-        modifier = Modifier
-            .size(48.dp)
-            .testTag(testTag)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (active) (if (c.isDark) ObsidianDeep else PureWhite) else c.inkPrimary.copy(alpha = 0.80f),
-                modifier = Modifier.size(22.dp)
-            )
         }
     }
 }

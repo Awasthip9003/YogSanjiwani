@@ -123,7 +123,12 @@ object PracticeSequenceGenerator {
             step.copy(
                 stepNumber = idx + 1,
                 durationSeconds = seconds,
-                subtitle = "${step.displaySubtitle(language)} • $levelTag"
+                subtitle = "${step.displaySubtitle(language)} • $levelTag",
+                localizedSubtitle = LocalizedText(
+                    mr = "${step.displaySubtitle(AppLanguage.MARATHI)} • ${config.level.label.mr}",
+                    hi = "${step.displaySubtitle(AppLanguage.HINDI)} • ${config.level.label.hi}",
+                    en = "${step.displaySubtitle(AppLanguage.ENGLISH)} • ${config.level.label.en}"
+                )
             )
         }
 
@@ -135,6 +140,7 @@ object PracticeSequenceGenerator {
         return YogaRoutine(
             id = "custom_downdog_${config.boost.name.lowercase()}_${config.durationMinutes}",
             category = when (config.boost) {
+                YogaBoostFocus.WEIGHT_LOSS -> RoutineCategory.WEIGHT_LOSS
                 YogaBoostFocus.BACK_RELIEF -> RoutineCategory.BACK_PAIN
                 YogaBoostFocus.DIGESTION_SUGAR -> RoutineCategory.DIABETES_BP
                 YogaBoostFocus.CHAIR_SENIOR -> RoutineCategory.SENIOR_CHAIR

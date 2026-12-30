@@ -76,13 +76,40 @@ data class UiStrings(
     val reminderDisabledMsg: String
 ) {
     fun greeting(userName: String): String {
-        val cleanName = userName.trim()
-        return when (this) {
-            Marathi -> if (cleanName.isNotEmpty()) "सुप्रभात, $cleanName! आरोग्य हीच खरी संपत्ती आहे." else "सुप्रभात! आरोग्य हीच खरी संपत्ती आहे."
-            Hindi -> if (cleanName.isNotEmpty()) "सुप्रभात, $cleanName! स्वास्थ्य ही सच्ची संपत्ति है।" else "सुप्रभात! स्वास्थ्य ही सच्ची संपत्ति है।"
-            else -> if (cleanName.isNotEmpty()) "Good morning, $cleanName! Health is true wealth." else "Good morning! Health is true wealth."
+        val lang = when (this) {
+            Marathi -> AppLanguage.MARATHI
+            Hindi -> AppLanguage.HINDI
+            else -> AppLanguage.ENGLISH
         }
+        return MarathiUtils.greetingForHour(
+            hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
+            language = lang,
+            userName = userName
+        )
     }
+
+    fun formatCalories(calories: Int, language: AppLanguage): String {
+        val unit = when (language) {
+            AppLanguage.MARATHI -> "कॅल."
+            AppLanguage.HINDI -> "कैलोरी"
+            AppLanguage.ENGLISH -> "kcal"
+        }
+        return "${formatDigits(calories.coerceAtLeast(0), language)} $unit"
+    }
+
+    val loopWord: String
+        get() = when (this) {
+            Marathi -> "लूप"
+            Hindi -> "लूप"
+            else -> "Loop"
+        }
+
+    val kcalShort: String
+        get() = when (this) {
+            Marathi -> "कॅल."
+            Hindi -> "कैलोरी"
+            else -> "kcal"
+        }
 
     fun reminderSpokenMessage(userName: String): String {
         val cleanName = userName.trim()
@@ -266,7 +293,7 @@ data class UiStrings(
         )
 
         val English = UiStrings(
-            appName = "योगसंजीवनी",
+            appName = "YogSanjeevani",
             tagline = "20 Minutes Daily for a Healthy Life",
             developedBy = "Developed by Awasthi Pradeep",
             devInfoTitle = "Developer Info",

@@ -67,6 +67,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -90,6 +91,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -376,7 +378,7 @@ fun PlayerScreen(
                         )
                         val liveKcal = uiState.sessionCaloriesBurned.roundToInt()
                         Text(
-                            text = "${strings.stepWord} ${strings.formatDigits(uiState.currentStepIndex + 1, lang)}/${strings.formatDigits(routine.steps.size, lang)} • ${strings.formatDuration(uiState.remainingSecondsInStep, lang)} • ${strings.formatDigits(liveKcal, lang)} kcal",
+                            text = "${strings.stepWord} ${strings.formatDigits(uiState.currentStepIndex + 1, lang)}/${strings.formatDigits(routine.steps.size, lang)} • ${strings.formatDuration(uiState.remainingSecondsInStep, lang)} • ${strings.formatCalories(liveKcal, lang)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = c.inkSecondary,
                             maxLines = 1,
@@ -439,6 +441,22 @@ fun PlayerScreen(
                         }
                     }
                 }
+
+                // Overall Routine Progress Bar across all poses
+                val totalRoutineSteps = routine.steps.size.coerceAtLeast(1)
+                val stepFraction = (elapsedSeconds.toFloat() / step.durationSeconds.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                val overallProgress = ((uiState.currentStepIndex + stepFraction) / totalRoutineSteps.toFloat()).coerceIn(0f, 1f)
+                LinearProgressIndicator(
+                    progress = { overallProgress },
+                    color = c.primary,
+                    trackColor = c.inkPrimary.copy(alpha = 0.12f),
+                    strokeCap = StrokeCap.Round,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .testTag("player_overall_progress_bar")
+                )
 
                 // Clean header above the single unified animated stage: Live Badge + Optional Photo Ref + Breathing Badge
                 Row(
@@ -709,7 +727,10 @@ fun PlayerScreen(
                                     )
                                 }
                                 Surface(
-                                    onClick = onSkipRest,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSkipRest()
+                                    },
                                     shape = RoundedCornerShape(50),
                                     color = PureWhite,
                                     modifier = Modifier
@@ -968,7 +989,10 @@ fun PlayerScreen(
                     }
 
                     Surface(
-                        onClick = onTogglePlayPause,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTogglePlayPause()
+                        },
                         shape = RoundedCornerShape(50),
                         color = if (c.isDark) PureWhite else c.primary,
                         modifier = Modifier
@@ -1087,7 +1111,10 @@ fun PlayerScreen(
                                 AppLanguage.ENGLISH -> "+30s"
                             },
                             highlighted = false,
-                            onClick = onExtendStep,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onExtendStep()
+                            },
                             testTag = "player_extend_30s_button"
                         )
                     }
@@ -1441,12 +1468,13 @@ private fun PoseCarouselVerticalCard(
     onClick: () -> Unit,
     testTag: String
 ) {
+    val c = yogColors
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(
-            width = if (isCurrent) 2.dp else 1.dp,
-            color = if (isCurrent) PureWhite else GlassStroke
+            width = if (isCurrent) 2.5.dp else 1.dp,
+            color = if (isCurrent) (if (c.isDark) PureWhite else c.primary) else c.glassStroke
         ),
         shadowElevation = if (isCurrent) 8.dp else 2.dp,
         modifier = Modifier

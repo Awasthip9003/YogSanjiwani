@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.WellnessAnalytics
 import com.example.ui.YogaUiState
 import com.example.ui.components.LottieYogaAnimation
 import com.example.ui.components.MandalaBackdrop
@@ -211,6 +213,24 @@ fun CompletionScreen(
                             }
                         }
 
+                        val milestone = WellnessAnalytics.milestoneHighlight(uiState.userProgress, lang)
+                        if (milestone != null) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = c.primary.copy(alpha = if (c.isDark) 0.24f else 0.14f),
+                                border = BorderStroke(1.dp, c.primary.copy(alpha = 0.55f))
+                            ) {
+                                Text(
+                                    text = milestone,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = c.primary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
@@ -230,7 +250,7 @@ fun CompletionScreen(
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "${strings.formatDigits(uiState.lastCompletedCalories, lang)} kcal",
+                                    text = strings.formatCalories(uiState.lastCompletedCalories, lang),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = c.peach
@@ -310,16 +330,20 @@ fun CompletionScreen(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, shareText)
                         }
-                        context.startActivity(
-                            Intent.createChooser(
-                                sendIntent,
-                                when (lang) {
-                                    com.example.data.AppLanguage.MARATHI -> "आजची साधना शेअर करा"
-                                    com.example.data.AppLanguage.HINDI -> "आज की साधना साझा करें"
-                                    com.example.data.AppLanguage.ENGLISH -> "Share your session"
-                                }
+                        try {
+                            context.startActivity(
+                                Intent.createChooser(
+                                    sendIntent,
+                                    when (lang) {
+                                        com.example.data.AppLanguage.MARATHI -> "आजची साधना शेअर करा"
+                                        com.example.data.AppLanguage.HINDI -> "आज की साधना साझा करें"
+                                        com.example.data.AppLanguage.ENGLISH -> "Share your session"
+                                    }
+                                )
                             )
-                        )
+                        } catch (_: ActivityNotFoundException) {
+                            // No share handler installed on device
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()

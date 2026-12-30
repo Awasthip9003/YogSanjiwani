@@ -38,6 +38,7 @@ import com.example.data.YogaRoutinesRepository
 import com.example.data.YogaStep
 import com.example.reminder.YogaReminderScheduler
 import com.example.reminder.showReminderNotification
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -173,6 +174,7 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
 
     private var timerJob: Job? = null
     private var isVoiceBusy: Boolean = false
+    private val voiceGenerationId = AtomicLong(0L)
     private var lastVoiceStartedAtMs: Long = 0L
     private var lastVoiceFinishedAtElapsed: Int = 0
     private var lastCueKey: String = ""
@@ -562,8 +564,9 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         }
         // Play immediate short preview using Sherpa-ONNX when ready (or fallback TTS while installing)
         stopAllVoice()
+        val gen = voiceGenerationId.get()
         val playedBySherpa = sherpaEngine.speakSample(lang, gender) { event ->
-            handleVoiceEvent(event, fallback = null)
+            handleVoiceEvent(event, generation = gen, fallback = null)
         }
         if (!playedBySherpa) {
             voiceGuide.speakSample(lang, gender)
@@ -574,13 +577,16 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         voiceGuide.inspectVoiceSelection(language, voiceGender)
         sherpaEngine.ensureVoiceInstalled(voiceGender, preloadOther = true)
         stopAllVoice()
+        val gen = voiceGenerationId.get()
         val playedBySherpa = sherpaEngine.speakSample(language, voiceGender) { event ->
             if (event == OfflineVoiceEvent.Error) {
                 viewModelScope.launch {
-                    voiceGuide.speakSample(language, voiceGender)
+                    if (gen == voiceGenerationId.get()) {
+                        voiceGuide.speakSample(language, voiceGender)
+                    }
                 }
             } else {
-                handleVoiceEvent(event, fallback = null)
+                handleVoiceEvent(event, generation = gen, fallback = null)
             }
         }
         if (!playedBySherpa) {
@@ -1022,6 +1028,7 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         lastVoiceFinishedAtElapsed = 0
         lastBreathPhasePlayed = -1
         pranayamaSoundCuePlayer.stop()
+        audioFocusHelper.requestFocus()
         _uiState.update {
             it.copy(
                 practiceConfig = config,
@@ -1255,6 +1262,16 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
     fun repeatCurrentVoice() {
         val state = _uiState.value
         val step = state.currentStep
+        if (!state.userProgress.voiceEnabled) {
+            showTransientMessage(
+                when (state.language) {
+                    AppLanguage.MARATHI -> "आवाज बंद आहे — प्रथम आवाज सुरू करा."
+                    AppLanguage.HINDI -> "आवाज़ बंद है — पहले आवाज़ चालू करें।"
+                    AppLanguage.ENGLISH -> "Voice is muted — unmute to hear guidance."
+                }
+            )
+            return
+        }
         val text = step.displayVoice(state.language)
         speakWithConfig(
             text = text,
@@ -1262,7 +1279,13 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
             voiceGender = state.userProgress.voiceGender,
             speed = state.playbackSpeed
         )
-        showTransientMessage(state.strings.voiceAiPreparing)
+        showTransientMessage(
+            when (state.language) {
+                AppLanguage.MARATHI -> "मार्गदर्शन पुन्हा ऐकवले जात आहे..."
+                AppLanguage.HINDI -> "निर्देश फिर से सुनाए जा रहे हैं..."
+                AppLanguage.ENGLISH -> "Replaying pose guidance..."
+            }
+        )
     }
 
     fun speakCustomCue(text: String) {
@@ -1753,6 +1776,7 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         speed: Float
     ) {
         stopAllVoice()
+        val gen = voiceGenerationId.incrementAndGet()
         isVoiceBusy = true
         lastVoiceStartedAtMs = System.currentTimeMillis()
         _uiState.update { it.copy(liveVoiceCueText = text) }
@@ -1765,14 +1789,17 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         ) { event ->
             handleVoiceEvent(
                 event = event,
+                generation = gen,
                 fallback = {
-                    voiceGuide.speak(
-                        text = text,
-                        language = language,
-                        voiceGender = voiceGender,
-                        playbackSpeed = speed
-                    ) { fbEvent ->
-                        handleVoiceEvent(fbEvent, fallback = null)
+                    if (gen == voiceGenerationId.get()) {
+                        voiceGuide.speak(
+                            text = text,
+                            language = language,
+                            voiceGender = voiceGender,
+                            playbackSpeed = speed
+                        ) { fbEvent ->
+                            handleVoiceEvent(fbEvent, generation = gen, fallback = null)
+                        }
                     }
                 }
             )
@@ -1787,16 +1814,18 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
                 voiceGender = voiceGender,
                 playbackSpeed = speed
             ) { event ->
-                handleVoiceEvent(event, fallback = null)
+                handleVoiceEvent(event, generation = gen, fallback = null)
             }
         }
     }
 
     private fun handleVoiceEvent(
         event: OfflineVoiceEvent,
+        generation: Long,
         fallback: (() -> Unit)?
     ) {
         viewModelScope.launch {
+            if (generation != voiceGenerationId.get()) return@launch
             when (event) {
                 OfflineVoiceEvent.Speaking -> {
                     isVoiceBusy = true
@@ -1824,6 +1853,7 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun stopAllVoice() {
+        voiceGenerationId.incrementAndGet()
         isVoiceBusy = false
         sherpaEngine.stop()
         voiceGuide.stop()
@@ -1836,7 +1866,8 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun maybeSpeakContinuousCoachingCue(state: YogaUiState, elapsed: Int, remaining: Int) {
         if (!state.userProgress.voiceEnabled) return
-        if (state.practiceConfig.instructionLevel == InstructionLevel.SILENT_CHIMES) return
+        val level = state.practiceConfig.instructionLevel
+        if (level == InstructionLevel.SILENT_CHIMES) return
 
         // Safety watchdog: never let a missed TTS callback leave the instructor permanently silent
         if (isVoiceBusy && lastVoiceStartedAtMs > 0L && (System.currentTimeMillis() - lastVoiceStartedAtMs) > 16_000L) {
@@ -1850,7 +1881,7 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         val lang = state.language
         val title = step.displayTitle(lang)
 
-        // Priority final countdown cue
+        // Priority final countdown cue (both FULL and MINIMAL modes)
         if (remaining in 7..10 && duration >= 45) {
             val endKey = "end_10_${step.id}"
             if (endKey != lastCueKey) {
@@ -1864,6 +1895,9 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
                 return
             }
         }
+
+        // Respect MINIMAL mode by skipping repetitive mid-pose narration
+        if (level == InstructionLevel.MINIMAL) return
 
         // Automatically narrate EVERY demonstrated Step 1 -> Step 2 -> Step 3 in exact sync with Ananya!
         if (!step.hasBreathingGuide && remaining > 10) {
