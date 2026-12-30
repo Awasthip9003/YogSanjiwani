@@ -1,5 +1,11 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -92,6 +99,20 @@ fun AutoLoopYogaGifContainer(
     }
 
     val containerBg = if (c.isDark) Color(0xFF1A2220) else Color(0xFFF7F2E8)
+    val breathTransition = rememberInfiniteTransition(label = "gif_breath_pulse")
+    val breathScale = if (isPlaying && !compactBadge) {
+        breathTransition.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.028f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "gif_scale"
+        ).value
+    } else {
+        1.0f
+    }
 
     Box(
         modifier = modifier
@@ -109,7 +130,8 @@ fun AutoLoopYogaGifContainer(
             },
         contentAlignment = Alignment.Center
     ) {
-        if (isPreview) {
+        if (isPreview || (!isPlaying && !compactBadge)) {
+            // Freeze on crisp static studio frame when session is paused
             Image(
                 painter = painterResource(previewRes),
                 contentDescription = contentDescription,
@@ -122,7 +144,12 @@ fun AutoLoopYogaGifContainer(
                 imageLoader = gifImageLoader,
                 contentDescription = contentDescription,
                 contentScale = contentScale,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = breathScale
+                        scaleY = breathScale
+                    }
             )
         }
 
@@ -170,20 +197,29 @@ fun AutoLoopYogaGifContainer(
         }
 
         if (!isPlaying && onTogglePlayPause != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(ObsidianDeep.copy(alpha = 0.28f))
+            )
             Surface(
                 shape = CircleShape,
-                color = ObsidianDeep.copy(alpha = 0.62f),
-                border = BorderStroke(1.5.dp, PureWhite.copy(alpha = 0.85f)),
+                color = ObsidianDeep.copy(alpha = 0.68f),
+                border = BorderStroke(1.5.dp, PureWhite.copy(alpha = 0.88f)),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(56.dp)
+                    .size(58.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "Play",
+                        contentDescription = when (language) {
+                            AppLanguage.MARATHI -> "सुरू करा"
+                            AppLanguage.HINDI -> "शुरू करें"
+                            AppLanguage.ENGLISH -> "Play"
+                        },
                         tint = PureWhite,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                 }
             }

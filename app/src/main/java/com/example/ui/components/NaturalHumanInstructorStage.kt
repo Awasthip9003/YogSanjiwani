@@ -144,14 +144,14 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_vajrasana_1798197200556,
+            resId = R.drawable.img_motion_vajrasana_1798190067095,
             baseScale = 1.03f,
             offsetYFraction = 0.01f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
             resId = R.drawable.img_human3d_vajrasana_1798197200556,
-            baseScale = 1.10f,
+            baseScale = 1.06f,
             offsetYFraction = -0.02f,
             alignment = Alignment.Center
         )
@@ -164,14 +164,14 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_mandukasana_1798197200821,
+            resId = R.drawable.img_motion_mandukasana_1798190069350,
             baseScale = 1.03f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
             resId = R.drawable.img_human3d_mandukasana_1798197200821,
-            baseScale = 1.12f,
-            offsetXFraction = 0.03f,
+            baseScale = 1.06f,
+            offsetXFraction = 0.02f,
             offsetYFraction = 0.01f,
             alignment = Alignment.Center
         )
@@ -179,21 +179,21 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
 
     YogaAnimationType.PRANAYAMA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_pranayama_1798197199547,
+            resId = R.drawable.img_pose_pranayama_1798108501337,
             baseScale = 1.03f,
-            offsetXFraction = -0.015f,
+            offsetXFraction = -0.01f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_pranayama_1798197199547,
-            baseScale = 1.10f,
-            offsetYFraction = -0.025f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_human3d_pranayama_1798197199547,
+            resId = R.drawable.img_motion_pranayama_1798190068735,
             baseScale = 1.04f,
-            offsetXFraction = 0.015f,
+            offsetYFraction = -0.015f,
+            alignment = Alignment.Center
+        ),
+        InstructorStepFrame(
+            resId = R.drawable.img_human3d_pranayama_1798197199547,
+            baseScale = 1.06f,
+            offsetXFraction = 0.01f,
             alignment = Alignment.Center
         )
     )
@@ -205,14 +205,14 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_bhramari_1798197238490,
+            resId = R.drawable.img_pose_pranayama_1798108501337,
             baseScale = 1.04f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
             resId = R.drawable.img_human3d_bhramari_1798197238490,
-            baseScale = 1.12f,
-            offsetYFraction = -0.03f,
+            baseScale = 1.08f,
+            offsetYFraction = -0.02f,
             alignment = Alignment.Center
         )
     )
@@ -224,8 +224,8 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_instructor_warmup_1798359218296,
-            baseScale = 1.10f,
+            resId = R.drawable.img_motion_pranayama_1798190068735,
+            baseScale = 1.06f,
             offsetYFraction = 0.01f,
             alignment = Alignment.Center
         ),
@@ -238,39 +238,38 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
 
     YogaAnimationType.SHAVASANA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_shavasana_1798197237891,
+            resId = R.drawable.img_pose_shavasana_1798108502465,
             baseScale = 1.02f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_shavasana_1798197237891,
-            baseScale = 1.08f,
-            offsetXFraction = -0.02f,
+            resId = R.drawable.img_motion_shavasana_1798190141385,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
-            resId = R.drawable.img_instructor_warmup_1798359218296,
-            baseScale = 1.03f,
+            resId = R.drawable.img_human3d_shavasana_1798197237891,
+            baseScale = 1.05f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.CHAIR_YOGA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_chair_yoga_1798197238551,
+            resId = R.drawable.img_motion_chair_yoga_1798190140264,
             baseScale = 1.02f,
             offsetYFraction = 0.01f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
             resId = R.drawable.img_human3d_chair_yoga_1798197238551,
-            baseScale = 1.08f,
-            offsetYFraction = -0.025f,
+            baseScale = 1.05f,
+            offsetYFraction = -0.015f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
             resId = R.drawable.img_human3d_chair_yoga_1798197238551,
-            baseScale = 1.12f,
+            baseScale = 1.11f,
             offsetYFraction = -0.01f,
             alignment = Alignment.Center
         )
@@ -455,7 +454,18 @@ fun NaturalHumanInstructorStage(
             )
         }
 
-        // 2. Subtle Warm Studio Light Motes & Breath-Synced Real-World Overlay
+        // 2. Subtle Breathing Lotus Lottie overlay for meditative / pranayama poses
+        if (hasBreathingGuide || animationType == YogaAnimationType.SHAVASANA || animationType == YogaAnimationType.BHRAMARI) {
+            LottieYogaAnimation(
+                lottieRes = lottieRawForPose(animationType),
+                isPlaying = isPlaying,
+                alpha = if (isPlaying) 0.24f else 0.10f,
+                speed = 0.72f * speedMul,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // 2b. Subtle Warm Studio Light Motes & Breath-Synced Real-World Overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -589,8 +599,12 @@ fun NaturalHumanInstructorStage(
                         )
                     }
                 }
+                val stepText = when (language) {
+                    AppLanguage.MARATHI, AppLanguage.HINDI -> "${toDevanagariDigit(displayStepIndex + 1)}/३"
+                    AppLanguage.ENGLISH -> "${displayStepIndex + 1}/3"
+                }
                 Text(
-                    text = "$instructorShortName • ${displayStepIndex + 1}/3",
+                    text = "$instructorShortName • $stepText",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = c.inkPrimary
@@ -635,22 +649,31 @@ fun NaturalHumanInstructorStage(
             }
         }
 
-        // 5. Center Play Overlay when Paused
+        // 5. Soft Pause Dim + Center Play Overlay when Paused
         if (!isPlaying) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(ObsidianDeep.copy(alpha = 0.26f))
+            )
             Surface(
                 shape = CircleShape,
-                color = ObsidianDeep.copy(alpha = 0.58f),
-                border = BorderStroke(1.5.dp, PureWhite.copy(alpha = 0.85f)),
+                color = ObsidianDeep.copy(alpha = 0.68f),
+                border = BorderStroke(1.5.dp, PureWhite.copy(alpha = 0.88f)),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(58.dp)
+                    .size(62.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "Play",
+                        contentDescription = when (language) {
+                            AppLanguage.MARATHI -> "सुरू करा"
+                            AppLanguage.HINDI -> "शुरू करें"
+                            AppLanguage.ENGLISH -> "Play"
+                        },
                         tint = PureWhite,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(34.dp)
                     )
                 }
             }

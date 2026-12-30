@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.audio.SpeechTextNormalizer
 import com.example.data.AppLanguage
 import com.example.data.HealthCondition
 import com.example.data.PracticeBuilderConfig
@@ -203,5 +204,31 @@ class YogaLogicUnitTest {
 
         assertEquals(0.5f, WellnessAnalytics.bmiSpectrumFraction(25f), 0.001f)
         assertNotNull(WellnessAnalytics.milestoneHighlight(progress, AppLanguage.ENGLISH))
+    }
+
+    @Test
+    fun speechTextNormalizerCleansMarathiHindiAndEnglish() {
+        val mr = SpeechTextNormalizer.normalizeForSpeech(
+            raw = "ॐ हळुवार +३० से. सराव • ५ मि. १००%",
+            language = AppLanguage.MARATHI,
+            smoothMarathiRetroflex = true
+        )
+        assertTrue(mr.contains("ओम"))
+        assertTrue(mr.contains("हलुवार"))
+        assertTrue(mr.contains("अधिक 30 सेकंद"))
+        assertTrue(mr.contains("5 मिनिटे"))
+        assertTrue(mr.contains("100 टक्के"))
+
+        val en = SpeechTextNormalizer.normalizeForSpeech(
+            raw = "Hold for 30 sec. Burns 120 kcal!",
+            language = AppLanguage.ENGLISH
+        )
+        assertTrue(en.contains("30 seconds"))
+        assertTrue(en.contains("120 calories"))
+
+        val longText = "Inhale slowly and lift both arms up, keep your spine tall and shoulders relaxed, hold the breath gently for two counts, and exhale smoothly down to your sides while relaxing your neck."
+        val chunks = SpeechTextNormalizer.splitIntoSentences(longText, maxChunkLength = 90)
+        assertTrue("Expected long sentence split into multiple chunks", chunks.size >= 2)
+        assertTrue(chunks.all { it.endsWith(".") })
     }
 }

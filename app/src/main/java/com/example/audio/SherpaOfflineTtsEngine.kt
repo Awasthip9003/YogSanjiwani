@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,8 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.sqrt
+import kotlin.math.tanh
 
 enum class SherpaVoicePack(
     val gender: VoiceGender,
@@ -529,13 +532,14 @@ class SherpaOfflineTtsEngine(context: Context) {
                 lexicon = "",
                 tokens = tokensFile.absolutePath,
                 dataDir = espeakDir?.absolutePath.orEmpty(),
-                noiseScale = 0.667f,
-                noiseScaleW = 0.8f,
-                lengthScale = 1.04f // Slightly unhurried, calm yoga teacher cadence
+                noiseScale = 0.64f,
+                noiseScaleW = 0.78f,
+                lengthScale = 0.99f // Balanced natural yoga teacher cadence
             )
+            val cpuThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
             val modelConfig = OfflineTtsModelConfig(
                 vits = vitsConfig,
-                numThreads = 2,
+                numThreads = cpuThreads,
                 debug = false,
                 provider = "cpu"
             )
@@ -565,26 +569,11 @@ class SherpaOfflineTtsEngine(context: Context) {
      * Normalizes Marathi/Hindi Devanagari for crisp Piper VITS (hi_IN) pronunciation.
      */
     private fun prepareTextForPiper(raw: String, language: AppLanguage): String {
-        var text = raw
-            .replace("ॐ", "ओम")
-            .replace("।", ". ")
-            .replace("॥", ". ")
-            .replace("...", ", ")
-            .replace("…", ", ")
-            .replace("–", ", ")
-            .replace("—", ", ")
-            .replace("•", ". ")
-            .replace(";", ", ")
-            .replace(":", ", ")
-            .replace("\n", ". ")
-            .replace(Regex("[\\p{So}\\p{Cn}]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-        // Smooth Marathi retroflex ळ for hi_IN eSpeak-ng phonemizer so words are never skipped
-        if (language == AppLanguage.MARATHI) {
-            text = text.replace('ळ', 'ल')
-        }
-        return text
+        return SpeechTextNormalizer.normalizeForSpeech(
+            raw = raw,
+            language = language,
+            smoothMarathiRetroflex = true
+        )
     }
 
     /**
@@ -592,38 +581,7 @@ class SherpaOfflineTtsEngine(context: Context) {
      * truncates long yoga instructions and starts speaking the first sentence right away.
      */
     private fun splitIntoSentences(cleanedText: String): List<String> {
-        val rawParts = cleanedText
-            .split(Regex("(?<=[.!?])\\s+"))
-            .map { it.trim() }
-            .filter { it.any(Char::isLetterOrDigit) }
-
-        val result = mutableListOf<String>()
-        for (part in rawParts) {
-            if (part.length <= 160) {
-                result.add(part)
-            } else {
-                // Split very long sentences cleanly on commas/spaces so nothing gets dropped
-                val subParts = part.split(Regex("(?<=,)\\s+"))
-                    .map { it.trim() }
-                    .filter { it.any(Char::isLetterOrDigit) }
-                var chunk = StringBuilder()
-                for (sub in subParts) {
-                    if (chunk.isNotEmpty() && chunk.length + sub.length + 1 > 140) {
-                        result.add(chunk.toString().trim())
-                        chunk = StringBuilder(sub)
-                    } else {
-                        if (chunk.isNotEmpty()) chunk.append(' ')
-                        chunk.append(sub)
-                    }
-                }
-                if (chunk.isNotEmpty()) {
-                    result.add(chunk.toString().trim())
-                }
-            }
-        }
-        return result
-            .map { s -> if (s.endsWith('.') || s.endsWith('!') || s.endsWith('?')) s else "$s." }
-            .ifEmpty { listOf(cleanedText) }
+        return SpeechTextNormalizer.splitIntoSentences(cleanedText)
     }
 
     fun speak(
@@ -658,14 +616,28 @@ class SherpaOfflineTtsEngine(context: Context) {
                     return@launch
                 }
 
-                val effectiveSpeed = (0.94f * playbackSpeed).coerceIn(0.70f, 1.25f)
+                val effectiveSpeed = (0.97f * playbackSpeed).coerceIn(0.72f, 1.25f)
 
-                for ((index, sentence) in sentences.withIndex()) {
-                    if (!isActive || playbackToken.get() != myToken) break
+                // Pipeline sentence synthesis: pre-generate sentence i+1 while sentence i plays
+                // to eliminate awkward silent pauses between sentences.
+                var nextAudioDeferred = async(Dispatchers.Default) {
+                    tts.generate(text = sentences.first(), sid = 0, speed = effectiveSpeed)
+                }
 
-                    val audio = withContext(Dispatchers.Default) {
-                        tts.generate(text = sentence, sid = 0, speed = effectiveSpeed)
+                for (index in sentences.indices) {
+                    if (!isActive || playbackToken.get() != myToken) {
+                        nextAudioDeferred.cancel()
+                        break
                     }
+
+                    val audio = nextAudioDeferred.await()
+                    if (index + 1 < sentences.size && isActive && playbackToken.get() == myToken) {
+                        val upcomingSentence = sentences[index + 1]
+                        nextAudioDeferred = async(Dispatchers.Default) {
+                            tts.generate(text = upcomingSentence, sid = 0, speed = effectiveSpeed)
+                        }
+                    }
+
                     if (!isActive || playbackToken.get() != myToken) break
 
                     val samples = audio.samples
@@ -694,7 +666,7 @@ class SherpaOfflineTtsEngine(context: Context) {
                     totalFramesWritten += writeFloatPcmToTrack(track, samples, myToken)
 
                     // Calm natural breath pause between sentences (and small drain tail after final sentence)
-                    val pauseMs = if (index < sentences.lastIndex) 260 else 220
+                    val pauseMs = if (index < sentences.lastIndex) 180 else 200
                     val pauseSamples = ((sr * pauseMs) / 1000).coerceAtLeast(1024)
                     totalFramesWritten += writeSilenceToTrack(track, pauseSamples, myToken)
                 }
@@ -788,10 +760,21 @@ class SherpaOfflineTtsEngine(context: Context) {
     }
 
     private fun writeFloatPcmToTrack(track: AudioTrack, samples: FloatArray, token: Long): Long {
+        if (samples.isEmpty()) return 0L
+        // Gentle RMS loudness normalization with soft tanh limiter so voice stays warm & clear
+        // on phone speakers without ever clipping or sounding distorted.
+        var sumSq = 0.0
+        for (s in samples) {
+            sumSq += (s * s).toDouble()
+        }
+        val rms = sqrt(sumSq / samples.size).toFloat()
+        val gain = if (rms > 0.01f) (0.19f / rms).coerceIn(0.85f, 1.35f) else 1.0f
+
         val pcm16 = ShortArray(samples.size)
         for (i in samples.indices) {
-            val clamped = samples[i].coerceIn(-1.0f, 1.0f)
-            pcm16[i] = (clamped * Short.MAX_VALUE).toInt().toShort()
+            val boosted = (samples[i] * gain).toDouble()
+            val softLimited = tanh(boosted).toFloat().coerceIn(-0.98f, 0.98f)
+            pcm16[i] = (softLimited * Short.MAX_VALUE).toInt().toShort()
         }
         var offset = 0
         val chunkSize = 2048
@@ -822,7 +805,7 @@ class SherpaOfflineTtsEngine(context: Context) {
      * Waits until AudioTrack has actually played ALL queued PCM frames out of the speaker
      * before stopping/releasing, preventing the last words of a message from being cut off.
      */
-    private fun drainAndReleaseTrack(
+    private suspend fun drainAndReleaseTrack(
         track: AudioTrack,
         totalFramesWritten: Long,
         sampleRate: Int,
@@ -845,11 +828,11 @@ class SherpaOfflineTtsEngine(context: Context) {
                         // Audio hardware stopped advancing near tail — finish cleanly
                         break
                     }
-                    Thread.sleep(25L)
+                    delay(25L)
                 }
             }
-        } catch (_: InterruptedException) {
-            // Interrupted on stop
+        } catch (_: CancellationException) {
+            // Stopped immediately on cancel
         } catch (_: Throwable) {
             // Proceed to release
         } finally {

@@ -502,28 +502,16 @@ class MarathiVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
             result != TextToSpeech.LANG_NOT_SUPPORTED
     }
 
-    private fun polishTextForSpeech(raw: String): String {
-        return raw
-            .replace("ॐ", "ओम")
-            .replace("।", ". ")
-            .replace("॥", ". ")
-            .replace("...", ", ")
-            .replace("…", ", ")
-            .replace("–", ", ")
-            .replace("—", ", ")
-            .replace("•", ". ")
-            .replace("\n", ". ")
-            .replace(Regex("[\\p{So}\\p{Cn}]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    private fun polishTextForSpeech(raw: String, language: AppLanguage): String {
+        return SpeechTextNormalizer.normalizeForSpeech(
+            raw = raw,
+            language = language,
+            smoothMarathiRetroflex = false
+        )
     }
 
     private fun splitForAndroidTts(cleanedText: String): List<String> {
-        val parts = cleanedText
-            .split(Regex("(?<=[.!?])\\s+"))
-            .map { it.trim() }
-            .filter { it.any(Char::isLetterOrDigit) }
-        return parts.ifEmpty { listOf(cleanedText) }
+        return SpeechTextNormalizer.splitIntoSentences(cleanedText)
     }
 
     fun speak(
@@ -537,7 +525,7 @@ class MarathiVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
             onEvent?.invoke(OfflineVoiceEvent.Error)
             return
         }
-        val spoken = polishTextForSpeech(text)
+        val spoken = polishTextForSpeech(text, language)
         if (spoken.isBlank() || !isInitialized || _status.value == VoiceSupportStatus.UNAVAILABLE) {
             onEvent?.invoke(OfflineVoiceEvent.Error)
             return

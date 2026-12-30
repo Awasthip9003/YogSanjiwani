@@ -199,6 +199,19 @@ class MeditationMusicPlayer(@Suppress("UNUSED_PARAMETER") context: Context) {
                     }
                     audioTrack.write(pcm, 0, pcm.size)
                 }
+
+                // Gentle click-free fade-out tail on pause/stop so headphones never pop
+                if (smoothGain > 0.005f) {
+                    val fadeFrames = FRAMES_PER_CHUNK
+                    for (i in 0 until fadeFrames) {
+                        val fade = 1f - (i.toFloat() / fadeFrames.toFloat())
+                        val outL = (pcm[i * 2] * fade).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        val outR = (pcm[i * 2 + 1] * fade).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        pcm[i * 2] = outL.toShort()
+                        pcm[i * 2 + 1] = outR.toShort()
+                    }
+                    audioTrack.write(pcm, 0, pcm.size)
+                }
             } catch (t: Throwable) {
                 Log.w(TAG, "Synth playback stopped: ${t.message}")
             } finally {
