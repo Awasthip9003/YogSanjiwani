@@ -24,8 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.HealthAndSafety
@@ -207,7 +207,7 @@ fun DeveloperInfoDialog(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Chat,
+                            imageVector = Icons.AutoMirrored.Rounded.Chat,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp)
                         )

@@ -16,11 +16,11 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.yogsanjeevani.kptvrm"
+    applicationId = providers.gradleProperty("APP_ID").orNull ?: "com.aistudio.yogsanjeevani.kptvrm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = providers.gradleProperty("VERSION_CODE").orNull?.toIntOrNull() ?: 1
+    versionName = providers.gradleProperty("VERSION_NAME").orNull ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -46,7 +46,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -67,6 +68,12 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  bundle {
+    abi { enableSplit = true }
+    density { enableSplit = true }
+    // Keep all languages inside the base bundle because users switch mr/hi/en in-app.
+    language { enableSplit = false }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

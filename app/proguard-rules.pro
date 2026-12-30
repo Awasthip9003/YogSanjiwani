@@ -32,3 +32,14 @@
 # Coil GIF / Image decoding safety
 -keep class coil.** { *; }
 -dontwarn coil.**
+
+# Lottie animations
+-keep class com.airbnb.lottie.** { *; }
+-dontwarn com.airbnb.lottie.**
+
+# Reminder broadcast receivers
+-keep public class com.example.reminder.** { *; }
+
+# Firebase optional libraries (safe when google-services.json is absent)
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
