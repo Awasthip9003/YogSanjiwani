@@ -1,6 +1,8 @@
 package com.example
 
+import com.example.audio.SpeechLeveler
 import com.example.audio.SpeechTextNormalizer
+import com.example.audio.VoiceEngineRouter
 import com.example.data.AppLanguage
 import com.example.data.HealthCondition
 import com.example.data.PracticeBuilderConfig
@@ -230,5 +232,47 @@ class YogaLogicUnitTest {
         val chunks = SpeechTextNormalizer.splitIntoSentences(longText, maxChunkLength = 90)
         assertTrue("Expected long sentence split into multiple chunks", chunks.size >= 2)
         assertTrue(chunks.all { it.endsWith(".") })
+    }
+
+    @Test
+    fun voiceRouterUsesNeuralOfflineOnlyForDevanagariLanguages() {
+        // Sherpa packs are hi_IN: English must never be routed to them.
+        assertTrue(VoiceEngineRouter.useNeuralOfflineTts(AppLanguage.MARATHI))
+        assertTrue(VoiceEngineRouter.useNeuralOfflineTts(AppLanguage.HINDI))
+        assertFalse(VoiceEngineRouter.useNeuralOfflineTts(AppLanguage.ENGLISH))
+    }
+
+    @Test
+    fun sentenceSplitterHardSplitsLongClauseWithoutCommas() {
+        val longClause = (1..40).joinToString(" ") { "breath$it" }
+        val chunks = SpeechTextNormalizer.splitIntoSentences(longClause, maxChunkLength = 50)
+        assertTrue("Expected several chunks, got ${chunks.size}", chunks.size >= 4)
+        // +1 allows for the sentence-ending "." appended to a full chunk.
+        assertTrue(
+            "oversized chunk leaked: ${chunks.map { it.length }}",
+            chunks.all { it.length <= 51 }
+        )
+    }
+
+    @Test
+    fun speechLevelerSmoothsGainAndRespectsCeiling() {
+        // Silence keeps previous gain instead of jumping to maximum.
+        val silence = FloatArray(100) { 0f }
+        assertEquals(1.2f, SpeechLeveler.computeGain(silence, previousGain = 1.2f), 0.0001f)
+
+        // Steady loud sentence: desired gain is low, but smoothing limits the
+        // per-sentence step down to 0.75x of previous gain (no pumping).
+        val loud = FloatArray(100) { 0.5f }
+        assertEquals(0.75f, SpeechLeveler.computeGain(loud, previousGain = 1.0f), 0.0001f)
+
+        // Quiet sentence: gain rises by at most 1.33x per sentence.
+        val quiet = FloatArray(100) { 0.05f }
+        assertEquals(1.33f, SpeechLeveler.computeGain(quiet, previousGain = 1.0f), 0.001f)
+
+        // Limiter: below the knee signal passes untouched, above is capped.
+        assertEquals(0.5f, SpeechLeveler.limitSample(0.5f), 0.0001f)
+        val limited = SpeechLeveler.limitSample(2.0f)
+        assertTrue("peak must be capped below 1.0, was $limited", limited in 0.89f..0.999f)
+        assertEquals(-limited, SpeechLeveler.limitSample(-2.0f), 0.0001f)
     }
 }

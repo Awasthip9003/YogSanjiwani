@@ -12,6 +12,7 @@ import com.example.audio.SherpaEngineState
 import com.example.audio.SherpaOfflineTtsEngine
 import com.example.audio.TempleBellPlayer
 import com.example.audio.VoiceDiagnostics
+import com.example.audio.VoiceEngineRouter
 import com.example.audio.YogaAudioFocusHelper
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
@@ -211,12 +212,15 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
                     if (!hasTriggeredSherpaBootstrap) {
                         hasTriggeredSherpaBootstrap = true
                         // Hidden one-time silent install of Sherpa-ONNX Priyamvada (Female) & Rohan (Male)
-                        // Delayed after launch so cold startup & Splash stay instant and crash-free
-                        sherpaEngine.ensureVoiceInstalled(
-                            priorityGender = progress.voiceGender,
-                            preloadOther = true,
-                            initialDelayMs = 6000L
-                        )
+                        // Delayed after launch so cold startup & Splash stay instant and crash-free.
+                        // English users never need the hi_IN neural packs (~120 MB), so skip them.
+                        if (VoiceEngineRouter.useNeuralOfflineTts(progress.selectedLanguage)) {
+                            sherpaEngine.ensureVoiceInstalled(
+                                priorityGender = progress.voiceGender,
+                                preloadOther = true,
+                                initialDelayMs = 6000L
+                            )
+                        }
                     }
                 } catch (_: Throwable) {
                     // Never allow optional voice/audio initialization errors to terminate launch
@@ -550,6 +554,14 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLanguageImmediate(language: AppLanguage) {
         voiceGuide.inspectVoiceSelection(language, _uiState.value.userProgress.voiceGender)
+        // Switching to Marathi/Hindi mid-session should start the neural pack
+        // download without waiting for the next cold start.
+        if (VoiceEngineRouter.useNeuralOfflineTts(language)) {
+            sherpaEngine.ensureVoiceInstalled(
+                _uiState.value.userProgress.voiceGender,
+                preloadOther = true
+            )
+        }
         viewModelScope.launch {
             preferencesRepository.setLanguage(language)
         }
@@ -558,15 +570,28 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
     fun setVoiceGenderImmediate(gender: VoiceGender) {
         val lang = _uiState.value.language
         voiceGuide.inspectVoiceSelection(lang, gender)
-        sherpaEngine.ensureVoiceInstalled(gender, preloadOther = true)
         viewModelScope.launch {
             preferencesRepository.setVoiceGender(gender)
         }
-        // Play immediate short preview using Sherpa-ONNX when ready (or fallback TTS while installing)
+        // Play immediate short preview: neural offline voice for mr/hi,
+        // Android en-IN voice for English, with automatic fallback on error.
         stopAllVoice()
         val gen = voiceGenerationId.get()
-        val playedBySherpa = sherpaEngine.speakSample(lang, gender) { event ->
-            handleVoiceEvent(event, generation = gen, fallback = null)
+        val playedBySherpa = if (VoiceEngineRouter.useNeuralOfflineTts(lang)) {
+            sherpaEngine.ensureVoiceInstalled(gender, preloadOther = true)
+            sherpaEngine.speakSample(lang, gender) { event ->
+                handleVoiceEvent(
+                    event = event,
+                    generation = gen,
+                    fallback = {
+                        if (gen == voiceGenerationId.get()) {
+                            voiceGuide.speakSample(lang, gender)
+                        }
+                    }
+                )
+            }
+        } else {
+            false
         }
         if (!playedBySherpa) {
             voiceGuide.speakSample(lang, gender)
@@ -575,10 +600,11 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun previewVoice(language: AppLanguage, voiceGender: VoiceGender) {
         voiceGuide.inspectVoiceSelection(language, voiceGender)
-        sherpaEngine.ensureVoiceInstalled(voiceGender, preloadOther = true)
         stopAllVoice()
         val gen = voiceGenerationId.get()
-        val playedBySherpa = sherpaEngine.speakSample(language, voiceGender) { event ->
+        val playedBySherpa = if (VoiceEngineRouter.useNeuralOfflineTts(language)) {
+            sherpaEngine.ensureVoiceInstalled(voiceGender, preloadOther = true)
+            sherpaEngine.speakSample(language, voiceGender) { event ->
             if (event == OfflineVoiceEvent.Error) {
                 viewModelScope.launch {
                     if (gen == voiceGenerationId.get()) {
@@ -588,6 +614,9 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 handleVoiceEvent(event, generation = gen, fallback = null)
             }
+            }
+        } else {
+            false
         }
         if (!playedBySherpa) {
             voiceGuide.speakSample(language, voiceGender) { event ->
@@ -1781,12 +1810,13 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
         lastVoiceStartedAtMs = System.currentTimeMillis()
         _uiState.update { it.copy(liveVoiceCueText = text) }
 
-        val playedBySherpa = sherpaEngine.speak(
-            text = text,
-            language = language,
-            voiceGender = voiceGender,
-            playbackSpeed = speed
-        ) { event ->
+        val playedBySherpa = if (VoiceEngineRouter.useNeuralOfflineTts(language)) {
+            sherpaEngine.speak(
+                text = text,
+                language = language,
+                voiceGender = voiceGender,
+                playbackSpeed = speed
+            ) { event ->
             handleVoiceEvent(
                 event = event,
                 generation = gen,
@@ -1803,11 +1833,16 @@ class YogaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             )
+            }
+        } else {
+            false
         }
 
         if (!playedBySherpa) {
             // Silently trigger background install if not yet started/ready
-            sherpaEngine.ensureVoiceInstalled(voiceGender, preloadOther = true)
+            if (VoiceEngineRouter.useNeuralOfflineTts(language)) {
+                sherpaEngine.ensureVoiceInstalled(voiceGender, preloadOther = true)
+            }
             voiceGuide.speak(
                 text = text,
                 language = language,

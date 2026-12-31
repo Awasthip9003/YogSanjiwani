@@ -45,6 +45,17 @@ object SpeechTextNormalizer {
                 AppLanguage.HINDI -> " प्रतिशत"
                 AppLanguage.ENGLISH -> " percent"
             })
+            .replace("₹", when (language) {
+                AppLanguage.MARATHI -> " रुपये"
+                AppLanguage.HINDI -> " रुपये"
+                AppLanguage.ENGLISH -> " rupees"
+            })
+            // Curly quotes confuse the Piper eSpeak phonemizer; straighten them
+            // so contractions (don’t) and quoted cues are pronounced cleanly.
+            .replace('‘', '\'')
+            .replace('’', '\'')
+            .replace('“', ' ')
+            .replace('”', ' ')
 
         text = when (language) {
             AppLanguage.MARATHI -> text
@@ -84,9 +95,28 @@ object SpeechTextNormalizer {
             .map { it.trim() }
             .filter { it.any(Char::isLetterOrDigit) }
 
+        // Word-packing fallback: a long clause with no comma used to stay
+        // oversized (Piper prosody degrades and can truncate). Pack words so
+        // every chunk is <= maxChunkLength except a single very long word.
+        fun packWords(text: String): List<String> {
+            val packed = mutableListOf<String>()
+            var chunk = StringBuilder()
+            for (word in text.split(' ').filter { it.isNotBlank() }) {
+                if (chunk.isNotEmpty() && chunk.length + 1 + word.length > maxChunkLength) {
+                    packed.add(chunk.toString().trim())
+                    chunk = StringBuilder(word)
+                } else {
+                    if (chunk.isNotEmpty()) chunk.append(' ')
+                    chunk.append(word)
+                }
+            }
+            if (chunk.isNotEmpty()) packed.add(chunk.toString().trim())
+            return packed
+        }
+
         val result = mutableListOf<String>()
         for (part in rawParts) {
-            if (part.length <= maxChunkLength + 20) {
+            if (part.length <= maxChunkLength) {
                 result.add(part)
             } else {
                 val subParts = part.split(Regex("(?<=,)\\s+"))
@@ -94,12 +124,22 @@ object SpeechTextNormalizer {
                     .filter { it.any(Char::isLetterOrDigit) }
                 var chunk = StringBuilder()
                 for (sub in subParts) {
-                    if (chunk.isNotEmpty() && chunk.length + sub.length + 1 > maxChunkLength) {
-                        result.add(chunk.toString().trim())
-                        chunk = StringBuilder(sub)
-                    } else {
-                        if (chunk.isNotEmpty()) chunk.append(' ')
-                        chunk.append(sub)
+                    when {
+                        sub.length > maxChunkLength -> {
+                            if (chunk.isNotEmpty()) {
+                                result.addAll(packWords(chunk.toString()))
+                                chunk = StringBuilder()
+                            }
+                            result.addAll(packWords(sub))
+                        }
+                        chunk.isNotEmpty() && chunk.length + sub.length + 1 > maxChunkLength -> {
+                            result.add(chunk.toString().trim())
+                            chunk = StringBuilder(sub)
+                        }
+                        else -> {
+                            if (chunk.isNotEmpty()) chunk.append(' ')
+                            chunk.append(sub)
+                        }
                     }
                 }
                 if (chunk.isNotEmpty()) {

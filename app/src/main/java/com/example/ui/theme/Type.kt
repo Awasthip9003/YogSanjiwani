@@ -8,11 +8,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+// Real static weights (400/500/600/700) of Noto Sans Devanagari, subset to
+// Devanagari + Latin + common punctuation. The previous single
+// noto_sans_devanagari.ttf contained zero Devanagari glyphs (Latin subset
+// only), so all Marathi/Hindi text silently fell back to the system font
+// and every heavier weight was synthesised from the same regular file.
 val NotoSansDevanagariFamily = FontFamily(
-    Font(R.font.noto_sans_devanagari, FontWeight.Normal),
-    Font(R.font.noto_sans_devanagari, FontWeight.Medium),
-    Font(R.font.noto_sans_devanagari, FontWeight.SemiBold),
-    Font(R.font.noto_sans_devanagari, FontWeight.Bold)
+    Font(R.font.noto_sans_devanagari_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_devanagari_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_devanagari_semibold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_devanagari_bold, FontWeight.Bold)
 )
 
 // Generous line heights keep Devanagari matras crisp and elder-friendly

@@ -8,8 +8,15 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -123,10 +130,23 @@ class MainActivity : ComponentActivity() {
 
             YogSanjeevaniTheme(darkTheme = isDark) {
 
-                Crossfade(
+                // Calm push transition: incoming screen fades/rises in with
+                // FastOutSlowIn while the outgoing one fades faster. No size
+                // animation (clip=false) so differently-sized screens do not
+                // squash/stretch during the transition.
+                AnimatedContent(
                     targetState = uiState.currentScreen,
-                    animationSpec = tween(durationMillis = 360),
-                    label = "screen_crossfade"
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(340, easing = FastOutSlowInEasing)) +
+                            slideInVertically(
+                                animationSpec = tween(340, easing = FastOutSlowInEasing)
+                            ) { it / 14 }) togetherWith
+                            (fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                                slideOutVertically(
+                                    animationSpec = tween(200, easing = FastOutSlowInEasing)
+                                ) { -it / 20 }) using SizeTransform(clip = false)
+                    },
+                    label = "screen_transition"
                 ) { screen ->
                     when (screen) {
                         AppScreen.SPLASH -> {

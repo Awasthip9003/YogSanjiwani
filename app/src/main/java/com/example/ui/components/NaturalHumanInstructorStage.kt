@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -89,28 +92,23 @@ private data class InstructorStepFrame(
 )
 
 /**
- * Returns a real photorealistic 3-step studio sequence of the exact same natural Indian
- * yoga instructor ("Acharya Ananya") filmed inside the same sunlit studio.
+ * Returns the distinct photorealistic studio photographs available for each
+ * pose of the exact same natural Indian yoga instructor ("Acharya Ananya"):
+ * three progressive frames for Bhujanga, two for Tadasana/Surya (standing ->
+ * arms overhead on toes), and one correctly-posed photograph for the rest.
+ * Spoken sub-step captions still cycle 1 -> 2 -> 3 (see displayFrameIndex).
  */
 private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorStepFrame> = when (type) {
     YogaAnimationType.TADASANA,
     YogaAnimationType.SURYA_NAMASKAR -> listOf(
         InstructorStepFrame(
             resId = R.drawable.img_instructor_tadasana_s1_1798359216032,
-            baseScale = 1.02f,
-            offsetYFraction = 0.01f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_human3d_tadasana_1798197198379,
-            baseScale = 1.02f,
-            offsetYFraction = -0.01f,
+            baseScale = 1.12f,
             alignment = Alignment.Center
         ),
         InstructorStepFrame(
             resId = R.drawable.img_human3d_tadasana_1798197198379,
             baseScale = 1.12f,
-            offsetYFraction = -0.04f,
             alignment = Alignment.Center
         )
     )
@@ -139,138 +137,56 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
 
     YogaAnimationType.VAJRASANA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_instructor_warmup_1798359218296,
-            baseScale = 1.03f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_motion_vajrasana_1798190067095,
-            baseScale = 1.03f,
-            offsetYFraction = 0.01f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_vajrasana_1798197200556,
-            baseScale = 1.06f,
-            offsetYFraction = -0.02f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.MANDUKASANA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_human3d_vajrasana_1798197200556,
-            baseScale = 1.03f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_motion_mandukasana_1798190069350,
-            baseScale = 1.03f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_mandukasana_1798197200821,
-            baseScale = 1.06f,
-            offsetXFraction = 0.02f,
-            offsetYFraction = 0.01f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.PRANAYAMA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_pose_pranayama_1798108501337,
-            baseScale = 1.03f,
-            offsetXFraction = -0.01f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_motion_pranayama_1798190068735,
-            baseScale = 1.04f,
-            offsetYFraction = -0.015f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_pranayama_1798197199547,
-            baseScale = 1.06f,
-            offsetXFraction = 0.01f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.BHRAMARI -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_instructor_warmup_1798359218296,
-            baseScale = 1.03f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_pose_pranayama_1798108501337,
-            baseScale = 1.04f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_bhramari_1798197238490,
-            baseScale = 1.08f,
-            offsetYFraction = -0.02f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.KAPALBHATI -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_instructor_warmup_1798359218296,
-            baseScale = 1.02f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_motion_pranayama_1798190068735,
-            baseScale = 1.06f,
-            offsetYFraction = 0.01f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_pranayama_1798197199547,
-            baseScale = 1.05f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.SHAVASANA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_pose_shavasana_1798108502465,
-            baseScale = 1.02f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_motion_shavasana_1798190141385,
-            baseScale = 1.04f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_shavasana_1798197237891,
-            baseScale = 1.05f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
 
     YogaAnimationType.CHAIR_YOGA -> listOf(
         InstructorStepFrame(
-            resId = R.drawable.img_motion_chair_yoga_1798190140264,
-            baseScale = 1.02f,
-            offsetYFraction = 0.01f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
             resId = R.drawable.img_human3d_chair_yoga_1798197238551,
-            baseScale = 1.05f,
-            offsetYFraction = -0.015f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_human3d_chair_yoga_1798197238551,
-            baseScale = 1.11f,
-            offsetYFraction = -0.01f,
+            baseScale = 1.08f,
             alignment = Alignment.Center
         )
     )
@@ -279,17 +195,7 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
     YogaAnimationType.SUKSHMA_VYAYAM -> listOf(
         InstructorStepFrame(
             resId = R.drawable.img_instructor_warmup_1798359218296,
-            baseScale = 1.03f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_human3d_vajrasana_1798197200556,
-            baseScale = 1.05f,
-            alignment = Alignment.Center
-        ),
-        InstructorStepFrame(
-            resId = R.drawable.img_human3d_pranayama_1798197199547,
-            baseScale = 1.06f,
+            baseScale = 1.04f,
             alignment = Alignment.Center
         )
     )
@@ -297,9 +203,11 @@ private fun realInstructorFramesFor(type: YogaAnimationType): List<InstructorSte
 
 /**
  * Dedicated Natural Human Yoga Instructor Stage ("Acharya Ananya").
- * Uses consistent camera-locked photorealistic DSLR frames of the SAME real Indian instructor
- * smoothly cross-dissolving across Steps 1 -> 2 -> 3 with organic breathing motion,
- * golden studio light motes, and subtle real-time breath/energy overlays.
+ * Uses consistent camera-locked photorealistic studio photographs of the SAME
+ * instructor in the correct pose for each step, cross-dissolving only between
+ * genuinely distinct photographs, with organic breathing motion applied in
+ * the draw phase (no per-frame recomposition), golden studio light motes,
+ * and subtle real-time breath/energy overlays.
  */
 @Composable
 fun NaturalHumanInstructorStage(
@@ -327,50 +235,63 @@ fun NaturalHumanInstructorStage(
     // Users can also tap the top-right pill for a faster silent preview loop.
     var fastPreviewLoop by remember(animationType) { mutableStateOf(false) }
     var animTime by remember(animationType) { mutableFloatStateOf(0f) }
-    var demoElapsed by remember(animationType) { mutableFloatStateOf(0f) }
-    var lastSelectedStep by remember(animationType) { mutableIntStateOf(activeSubStepIndex) }
 
-    LaunchedEffect(activeSubStepIndex) {
-        if (activeSubStepIndex != lastSelectedStep) {
-            lastSelectedStep = activeSubStepIndex
-            if (fastPreviewLoop) {
-                demoElapsed = activeSubStepIndex * 4.2f
-            }
+    // Honour the system "remove animations" setting: freeze all stage motion.
+    val stageContext = LocalContext.current
+    val reducedMotion = remember {
+        try {
+            Settings.Global.getFloat(
+                stageContext.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        } catch (_: Throwable) {
+            false
         }
     }
+    val motionEnabled = isPlaying && !reducedMotion
 
     val speedMul = playbackSpeed.coerceIn(0.6f, 1.5f)
     val demoStepDuration = 4.2f
 
-    // Frame-locked breathing clock that cleanly pauses when user taps Pause
-    LaunchedEffect(animationType, isPlaying, speedMul, fastPreviewLoop) {
+    // Frame-locked breathing clock. Runs only while motion is enabled, so a
+    // paused (or reduced-motion) stage costs zero wake-ups. animTime is only
+    // ever read inside graphicsLayer/Canvas draw blocks and derivedStateOf
+    // below — never in the composition body — so the stage does not
+    // recompose at 60fps while breathing/drift/motes animate.
+    LaunchedEffect(animationType, motionEnabled, speedMul) {
+        if (!motionEnabled) return@LaunchedEffect
         var prevNanos = 0L
         while (true) {
             withFrameNanos { nanos ->
                 val dt = if (prevNanos == 0L) 0.016f else ((nanos - prevNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
                 prevNanos = nanos
-                if (isPlaying) {
-                    animTime += dt * speedMul
-                    if (fastPreviewLoop) {
-                        demoElapsed += dt * speedMul
-                    }
-                }
+                animTime += dt * speedMul
             }
         }
     }
 
-    val displayStepIndex = if (fastPreviewLoop) {
-        ((demoElapsed / demoStepDuration).toInt() % 3).coerceIn(0, 2)
-    } else {
-        activeSubStepIndex.coerceIn(0, 2)
-    }
-    val displayStepProgress = if (fastPreviewLoop) {
-        ((demoElapsed % demoStepDuration) / demoStepDuration).coerceIn(0f, 1f)
-    } else {
-        subStepProgress.coerceIn(0f, 1f)
+    // derivedStateOf: downstream recomposition happens only when the shown
+    // step actually changes, not on every animation frame.
+    val displayStepIndex by remember(fastPreviewLoop, activeSubStepIndex) {
+        derivedStateOf {
+            if (fastPreviewLoop) {
+                ((animTime / demoStepDuration).toInt() % 3).coerceIn(0, 2)
+            } else {
+                activeSubStepIndex.coerceIn(0, 2)
+            }
+        }
     }
 
-    val activeFrame = frames[displayStepIndex]
+    // Map the 3 spoken sub-steps onto the available distinct photographs:
+    // 1 photo -> always that photo; 2 photos -> steps 2+3 share the final
+    // pose photo; 3 photos -> one per step. Captions/progress still cycle
+    // 1 -> 2 -> 3, but we never fake a "new" frame by zooming the same image.
+    val displayFrameIndex = when {
+        frames.size <= 1 -> 0
+        frames.size == 2 -> if (displayStepIndex == 0) 0 else 1
+        else -> displayStepIndex.coerceIn(0, frames.lastIndex)
+    }
     val liveCaption = if (fastPreviewLoop) {
         val label = visualSubSteps[displayStepIndex].label.get(language)
         val prefix = when (language) {
@@ -403,13 +324,9 @@ fun NaturalHumanInstructorStage(
         label = "human_stage_accent"
     )
 
-    // Subtle organic living camera breathing + chest rise
-    val gentleBreathWave = if (isPlaying) sin(animTime * 1.15f) else 0f
-    val dynamicScale = activeFrame.baseScale + gentleBreathWave * 0.018f +
-        ((if (isPlaying) breathingPhase.targetScale else 0.72f) - 0.72f) * 0.025f
-    val driftX = if (isPlaying) sin(animTime * 0.55f) * 10f else 0f
-    val driftY = if (isPlaying) sin(animTime * 0.90f) * 6f else 0f
-
+    // Breathing scale / drift are computed inside the graphicsLayer block in
+    // the AnimatedContent below (draw phase), keeping per-frame work off the
+    // composition path entirely.
     val portraitPreview = if (isPreview) painterResource(R.drawable.img_instructor_portrait_1798359214262) else null
 
     Box(
@@ -423,9 +340,10 @@ fun NaturalHumanInstructorStage(
                 role = Role.Button
             ) { onTogglePlayPause?.invoke() }
     ) {
-        // 1. Silky Photorealistic Instructor Cross-Dissolve (1 -> 2 -> 3)
+        // 1. Silky Photorealistic Instructor Cross-Dissolve between distinct
+        // photographs only (keyed by photo index, not spoken sub-step).
         AnimatedContent(
-            targetState = displayStepIndex,
+            targetState = displayFrameIndex,
             transitionSpec = {
                 fadeIn(animationSpec = tween(920, easing = FastOutSlowInEasing)) togetherWith
                     fadeOut(animationSpec = tween(920, easing = FastOutSlowInEasing))
@@ -446,10 +364,21 @@ fun NaturalHumanInstructorStage(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = dynamicScale
-                        scaleY = dynamicScale
-                        translationX = frame.offsetXFraction * size.width + driftX
-                        translationY = frame.offsetYFraction * size.height + driftY
+                        // Draw-phase reads: animTime changes invalidate only
+                        // this layer, never recomposition of the whole stage.
+                        val wave = if (motionEnabled) sin(animTime * 1.15f) else 0f
+                        val breathLift = if (motionEnabled) {
+                            (breathingPhase.targetScale - 0.72f) * 0.025f
+                        } else {
+                            0f
+                        }
+                        val scale = frame.baseScale + wave * 0.018f + breathLift
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = frame.offsetXFraction * size.width +
+                            if (motionEnabled) sin(animTime * 0.55f) * 10f else 0f
+                        translationY = frame.offsetYFraction * size.height +
+                            if (motionEnabled) sin(animTime * 0.90f) * 6f else 0f
                     }
             )
         }
@@ -470,7 +399,7 @@ fun NaturalHumanInstructorStage(
             val w = size.width
             val h = size.height
             val cx = w * 0.5f
-            val activeAlpha = if (isPlaying) 1f else 0.25f
+            val activeAlpha = if (motionEnabled) 1f else 0.25f
 
             // Very delicate sunlit floating dust motes
             for (i in 0..5) {
@@ -720,11 +649,6 @@ fun NaturalHumanInstructorStage(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     for (idx in 0..2) {
-                        val segProgress = when {
-                            idx < displayStepIndex -> 1f
-                            idx == displayStepIndex -> displayStepProgress
-                            else -> 0f
-                        }
                         val segColor = when (idx) {
                             0 -> SaffronPrimary
                             1 -> TurmericAccent
@@ -737,12 +661,26 @@ fun NaturalHumanInstructorStage(
                                 .clip(CircleShape)
                                 .background(PureWhite.copy(alpha = 0.25f))
                         ) {
+                            // Fill fraction applied in the draw phase
+                            // (graphicsLayer scaleX from the left edge), so
+                            // the fast-preview progress animates smoothly
+                            // without recomposing the stage every frame.
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .fillMaxWidth(segProgress.coerceIn(0f, 1f))
                                     .clip(CircleShape)
                                     .background(segColor)
+                                    .graphicsLayer {
+                                        val fraction = when {
+                                            idx < displayStepIndex -> 1f
+                                            idx > displayStepIndex -> 0f
+                                            fastPreviewLoop -> ((animTime / demoStepDuration) % 1f)
+                                                .coerceIn(0f, 1f)
+                                            else -> subStepProgress.coerceIn(0f, 1f)
+                                        }
+                                        scaleX = fraction
+                                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                                    }
                             )
                         }
                     }

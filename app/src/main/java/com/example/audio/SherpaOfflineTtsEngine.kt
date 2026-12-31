@@ -37,8 +37,6 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.sqrt
-import kotlin.math.tanh
 
 enum class SherpaVoicePack(
     val gender: VoiceGender,
@@ -140,6 +138,11 @@ class SherpaOfflineTtsEngine(context: Context) {
     private val downloadMutex = Mutex()
     private val engineMutex = Mutex()
 
+    // Serialises native OfflineTts calls (generate/release/load) so releasing
+    // or replacing the native instance can never race an in-flight generate
+    // (use-after-free crash) when the voice gender is switched mid-speech.
+    private val nativeMutex = Mutex()
+
     private val _state = MutableStateFlow(SherpaEngineState())
     val state: StateFlow<SherpaEngineState> = _state.asStateFlow()
 
@@ -156,6 +159,10 @@ class SherpaOfflineTtsEngine(context: Context) {
     private var speakJob: Job? = null
 
     private val playbackToken = AtomicLong(0L)
+
+    // Smoothed speech gain carried across sentences (see SpeechLeveler).
+    @Volatile
+    private var lastSpeechGain: Float = 1.0f
 
     private var downloadJob: Job? = null
 
@@ -518,6 +525,9 @@ class SherpaOfflineTtsEngine(context: Context) {
         val tokensFile = findTokensFile(dir) ?: return null
         val espeakDir = findEspeakDataDir(dir)
 
+        // Release/replace under nativeMutex: waits for any in-flight
+        // generate() on the previous instance to finish first.
+        return nativeMutex.withLock {
         try {
             loadedTts?.release()
         } catch (_: Throwable) {
@@ -526,7 +536,7 @@ class SherpaOfflineTtsEngine(context: Context) {
         loadedTts = null
         loadedPack = null
 
-        return try {
+        try {
             val vitsConfig = OfflineTtsVitsModelConfig(
                 model = onnxFile.absolutePath,
                 lexicon = "",
@@ -563,6 +573,7 @@ class SherpaOfflineTtsEngine(context: Context) {
             }
             null
         }
+        }
     }
 
     /**
@@ -591,6 +602,9 @@ class SherpaOfflineTtsEngine(context: Context) {
         playbackSpeed: Float = 1.0f,
         onEvent: ((OfflineVoiceEvent) -> Unit)? = null
     ): Boolean {
+        // These packs are hi_IN only — English must use Android en-IN TTS.
+        // Returning false here makes every caller fall back correctly.
+        if (!VoiceEngineRouter.useNeuralOfflineTts(language)) return false
         if (!isVoiceReady(voiceGender)) return false
         val cleaned = prepareTextForPiper(text, language)
         if (cleaned.isBlank()) {
@@ -600,6 +614,7 @@ class SherpaOfflineTtsEngine(context: Context) {
 
         val sentences = splitIntoSentences(cleaned)
         stop()
+        lastSpeechGain = 1.0f
         val myToken = playbackToken.incrementAndGet()
         val pack = SherpaVoicePack.forGender(voiceGender)
 
@@ -621,7 +636,9 @@ class SherpaOfflineTtsEngine(context: Context) {
                 // Pipeline sentence synthesis: pre-generate sentence i+1 while sentence i plays
                 // to eliminate awkward silent pauses between sentences.
                 var nextAudioDeferred = async(Dispatchers.Default) {
-                    tts.generate(text = sentences.first(), sid = 0, speed = effectiveSpeed)
+                    nativeMutex.withLock {
+                        tts.generate(text = sentences.first(), sid = 0, speed = effectiveSpeed)
+                    }
                 }
 
                 for (index in sentences.indices) {
@@ -634,7 +651,9 @@ class SherpaOfflineTtsEngine(context: Context) {
                     if (index + 1 < sentences.size && isActive && playbackToken.get() == myToken) {
                         val upcomingSentence = sentences[index + 1]
                         nextAudioDeferred = async(Dispatchers.Default) {
-                            tts.generate(text = upcomingSentence, sid = 0, speed = effectiveSpeed)
+                            nativeMutex.withLock {
+                                tts.generate(text = upcomingSentence, sid = 0, speed = effectiveSpeed)
+                            }
                         }
                     }
 
@@ -761,20 +780,15 @@ class SherpaOfflineTtsEngine(context: Context) {
 
     private fun writeFloatPcmToTrack(track: AudioTrack, samples: FloatArray, token: Long): Long {
         if (samples.isEmpty()) return 0L
-        // Gentle RMS loudness normalization with soft tanh limiter so voice stays warm & clear
-        // on phone speakers without ever clipping or sounding distorted.
-        var sumSq = 0.0
-        for (s in samples) {
-            sumSq += (s * s).toDouble()
-        }
-        val rms = sqrt(sumSq / samples.size).toFloat()
-        val gain = if (rms > 0.01f) (0.19f / rms).coerceIn(0.85f, 1.35f) else 1.0f
+        // Peak-aware, smoothed gain (no per-sentence pumping) with a soft-knee
+        // limiter that only touches samples above the ceiling — see SpeechLeveler.
+        val gain = SpeechLeveler.computeGain(samples, lastSpeechGain)
+        lastSpeechGain = gain
 
         val pcm16 = ShortArray(samples.size)
         for (i in samples.indices) {
-            val boosted = (samples[i] * gain).toDouble()
-            val softLimited = tanh(boosted).toFloat().coerceIn(-0.98f, 0.98f)
-            pcm16[i] = (softLimited * Short.MAX_VALUE).toInt().toShort()
+            val limited = SpeechLeveler.limitSample(samples[i] * gain)
+            pcm16[i] = (limited * Short.MAX_VALUE).toInt().toShort()
         }
         var offset = 0
         val chunkSize = 2048
