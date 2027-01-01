@@ -448,34 +448,53 @@ class MarathiVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
     private fun detectVoiceGender(voice: Voice): DetectedGender {
         val name = voice.name.lowercase(Locale.ROOT)
         val lang = voice.locale.language.lowercase(Locale.ROOT)
+        val features = voice.features.orEmpty().map { it.lowercase(Locale.ROOT) }
 
-        // Explicit word labels from OEM / Sherpa-ONNX / VoxSherpa / Google TTS engines
-        if (Regex("\\bfemale\\b|\\bwoman\\b|\\bpriyamvada\\b|\\basha\\b|\\bmukta\\b|\\bswarada\\b|\\bneerja\\b").containsMatchIn(name)) {
-            return DetectedGender.FEMALE
-        }
-        if (Regex("\\bmale\\b|\\bman\\b|\\brohan\\b|\\bpratham\\b|\\bvivek\\b|\\bdnyanesh\\b|\\bmadhur\\b|\\bprabhat\\b").containsMatchIn(name)) {
-            return DetectedGender.MALE
-        }
+        val femaleNames = listOf("priyamvada", "swarada", "neerja", "mukta", "aarohi", "asha")
+        val maleNames = listOf("rohan", "pratham", "vivek", "dnyanesh", "madhur", "prabhat", "hemant")
 
-        // Exact Google Speech Services (com.google.android.tts) voice variant IDs
+        // 1) Explicit gender labels. IMPORTANT: "female" contains "male", so
+        // always check female first. Use substring matching (not \b) because
+        // legacy Android TTS names embed gender as "#female_2"/"_male_3" where
+        // '_' is a word char and \b would fail to match.
+        val hasFemaleLabel = features.any { it == "female" || it == "woman" } ||
+            name.contains("female") || name.contains("woman") || femaleNames.any { name.contains(it) }
+        if (hasFemaleLabel) return DetectedGender.FEMALE
+
+        val hasMaleLabel = features.any { it == "male" || it == "man" } ||
+            name.contains("male") || Regex("(?<![a-z])man(?![a-z])").containsMatchIn(name) ||
+            maleNames.any { name.contains(it) }
+        if (hasMaleLabel) return DetectedGender.MALE
+
+        // 2) Google Speech Services variant codes / known legacy aliases.
         when (lang) {
             "hi" -> {
                 if (name.contains("-hia") || name.contains("-hic") || name.contains("-hif")) return DetectedGender.FEMALE
                 if (name.contains("-hid") || name.contains("-hie")) return DetectedGender.MALE
+                if (name.contains("female")) return DetectedGender.FEMALE
+                if (name.contains("male")) return DetectedGender.MALE
             }
             "mr" -> {
                 if (name.contains("-mra") || name.contains("-mrf") || name.contains("-mrc")) return DetectedGender.FEMALE
                 if (name.contains("-mrb") || name.contains("-mrd") || name.contains("-mre")) return DetectedGender.MALE
                 // Default built-in Google Marathi voice alias ("mr-IN-language") is Female
                 if (name == "mr-in-language") return DetectedGender.FEMALE
+                if (name.contains("female")) return DetectedGender.FEMALE
+                if (name.contains("male")) return DetectedGender.MALE
             }
             "en" -> {
                 // Indian English Google TTS voices
                 if (name.contains("en-in-x-ena") || name.contains("en-in-x-enc") || name.contains("en-in-x-enf")) return DetectedGender.FEMALE
                 if (name.contains("en-in-x-end") || name.contains("en-in-x-ene")) return DetectedGender.MALE
                 // Common US/GB Google TTS voices
-                if (name.contains("-sfg") || name.contains("-tpf") || name.contains("-gba") || name.contains("-gbc")) return DetectedGender.FEMALE
-                if (name.contains("-tpd") || name.contains("-iom") || name.contains("-gbb") || name.contains("-gbd")) return DetectedGender.MALE
+                if (name.contains("-sfg") || name.contains("-tpc") || name.contains("-tpf") || name.contains("-gba") || name.contains("-gbc") || name.contains("-gbg")) return DetectedGender.FEMALE
+                if (name.contains("-tpd") || name.contains("-iom") || name.contains("-iol") || name.contains("-gbb") || name.contains("-gbd") || name.contains("-rjs")) return DetectedGender.MALE
+                if (name.contains("female")) return DetectedGender.FEMALE
+                if (name.contains("male")) return DetectedGender.MALE
+            }
+            else -> {
+                if (name.contains("female")) return DetectedGender.FEMALE
+                if (name.contains("male")) return DetectedGender.MALE
             }
         }
         return DetectedGender.UNKNOWN
