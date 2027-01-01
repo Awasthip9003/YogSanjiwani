@@ -37,6 +37,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +61,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.yogColors
 import kotlinx.coroutines.delay
+
+enum class AnimationSpeed(val label: String, val delayMs: Long) {
+    SLOW("संथ (४ से.)", 4000L),
+    MEDIUM("मध्यम (२.५ से.)", 2500L),
+    FAST("जलद (१.२ से.)", 1200L)
+}
 
 private val SuryaStepNames = listOf(
     "१. प्रणामासन • श्वास बाहेर",
@@ -110,12 +118,13 @@ fun SuryaSpriteGifAnimator(
 
     var currentStep by remember { mutableIntStateOf(0) } // 0 ते 11 (एकूण १२ पायऱ्या)
     var internalPlaying by remember { mutableStateOf(true) }
+    var selectedSpeed by remember { mutableStateOf(AnimationSpeed.MEDIUM) }
     val playing = isPlaying ?: internalPlaying
 
-    // दर २ सेकंदांनी आपोआप पुढची फ्रेम बदलून GIF सारखे लूप चालवणे
-    LaunchedEffect(playing, currentStep) {
+    // निवडलेल्या वेगानुसार फ्रेम बदलून GIF सारखे लूप चालवणे
+    LaunchedEffect(playing, currentStep, selectedSpeed) {
         if (playing) {
-            delay(2000L)
+            delay(selectedSpeed.delayMs)
             currentStep = (currentStep + 1) % 12
         }
     }
@@ -210,7 +219,37 @@ fun SuryaSpriteGifAnimator(
                 color = c.primary
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // वेग निवड पिल्स
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                AnimationSpeed.entries.forEach { speed ->
+                    val isSelected = selectedSpeed == speed
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { selectedSpeed = speed },
+                        label = {
+                            Text(
+                                text = speed.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = c.primary,
+                            selectedLabelColor = Color.White,
+                            containerColor = c.cardElevated,
+                            labelColor = c.inkPrimary
+                        ),
+                        border = null
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Play / Pause आणि Next / Previous बटणे
             Row(
