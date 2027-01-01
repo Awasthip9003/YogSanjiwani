@@ -2,6 +2,11 @@ package com.example.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -91,6 +96,18 @@ fun SuryaSpriteGifAnimator(
     val c = yogColors
     val spriteSheet = ImageBitmap.imageResource(id = spriteSheetResId)
 
+    // सौम्य श्वासाची हालचाल (Ken Burns-style zoom) जेणेकरून फ्रेम स्थिर वाटणार नाही
+    val breathTransition = rememberInfiniteTransition(label = "surya_sprite_breath")
+    val breathZoom by breathTransition.animateFloat(
+        initialValue = 0.985f,
+        targetValue = 1.025f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "surya_sprite_zoom"
+    )
+
     var currentStep by remember { mutableIntStateOf(0) } // 0 ते 11 (एकूण १२ पायऱ्या)
     var internalPlaying by remember { mutableStateOf(true) }
     val playing = isPlaying ?: internalPlaying
@@ -116,7 +133,7 @@ fun SuryaSpriteGifAnimator(
                 label = "surya_sprite_frame_embedded"
             ) { stepIndex ->
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawSuryaSpriteFrame(spriteSheet, stepIndex)
+                    drawSuryaSpriteFrame(spriteSheet, stepIndex, if (playing) breathZoom else 1f)
                 }
             }
         }
@@ -178,7 +195,7 @@ fun SuryaSpriteGifAnimator(
                     label = "surya_sprite_frame_card"
                 ) { stepIndex ->
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawSuryaSpriteFrame(spriteSheet, stepIndex)
+                        drawSuryaSpriteFrame(spriteSheet, stepIndex, if (playing) breathZoom else 1f)
                     }
                 }
             }
@@ -247,33 +264,27 @@ fun SuryaSpriteGifAnimator(
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSuryaSpriteFrame(
     spriteSheet: ImageBitmap,
-    stepIndex: Int
+    stepIndex: Int,
+    zoom: Float = 1f
 ) {
     val cols = 4
     val rows = 3
     val col = stepIndex % cols
     val row = stepIndex / cols
 
-    // इमेजचा वरील मुख्य टायटल भाग सोडून ग्रिड एरिया मोजणे
-    val topHeaderOffset = (spriteSheet.height * 0.14f).toInt()
-    val gridHeight = spriteSheet.height - topHeaderOffset
-    val cellW = spriteSheet.width / cols
-    val cellH = gridHeight / rows
+    // स्प्राइट शीटची खरी रचना: वर ~२०% टायटल हेडर, त्याखाली ४x३ कार्ड्स.
+    // प्रत्येक कार्ड 314px अंतरावर सुरू होते आणि ~267x165 px आकाराचे आहे.
+    val left = (spriteSheet.width * (0.0491f + col * 0.2336f)).toInt()
+    val top = (spriteSheet.height * (0.2037f + row * 0.2659f)).toInt()
+    val srcW = (spriteSheet.width * 0.1987f).toInt()
+    val srcH = (spriteSheet.height * 0.2183f).toInt()
 
-    // बाजूचे बाण कापून फक्त आसन कार्ड फोकस करणे
-    val padX = (cellW * 0.08f).toInt()
-    val padY = (cellH * 0.04f).toInt()
-
-    val srcW = cellW - (padX * 2)
-    val srcH = cellH - (padY * 2)
-    val srcOffset = IntOffset(
-        x = col * cellW + padX,
-        y = topHeaderOffset + row * cellH + padY
-    )
+    val srcOffset = IntOffset(x = left, y = top)
     val srcSize = IntSize(width = srcW, height = srcH)
 
-    // Preserve the cell's aspect ratio and center it to avoid stretching.
-    val scale = minOf(size.width / srcW.toFloat(), size.height / srcH.toFloat())
+    // Preserve the cell's aspect ratio, center it, and apply a gentle breathing zoom.
+    val baseScale = minOf(size.width / srcW.toFloat(), size.height / srcH.toFloat())
+    val scale = baseScale * zoom
     val dstW = srcW * scale
     val dstH = srcH * scale
     val dstOffset = IntOffset(
