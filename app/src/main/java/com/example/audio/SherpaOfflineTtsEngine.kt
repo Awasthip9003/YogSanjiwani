@@ -542,9 +542,10 @@ class SherpaOfflineTtsEngine(context: Context) {
                 lexicon = "",
                 tokens = tokensFile.absolutePath,
                 dataDir = espeakDir?.absolutePath.orEmpty(),
-                noiseScale = 0.64f,
-                noiseScaleW = 0.78f,
-                lengthScale = 0.99f // Balanced natural yoga teacher cadence
+                // Slightly calmer, more natural prosody for yoga instruction.
+                noiseScale = 0.60f,
+                noiseScaleW = 0.75f,
+                lengthScale = 1.03f
             )
             val cpuThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
             val modelConfig = OfflineTtsModelConfig(

@@ -20,12 +20,6 @@ sealed interface OfflineVoiceEvent {
     data object Error : OfflineVoiceEvent
 }
 
-private enum class DetectedGender {
-    FEMALE,
-    MALE,
-    UNKNOWN
-}
-
 data class TtsEngineOption(
     val packageName: String,
     val label: String
@@ -56,10 +50,12 @@ data class VoiceDiagnostics(
  * Key quality fixes:
  * - Prefers Google Speech Services (com.google.android.tts) over robotic AOSP/OEM defaults,
  *   while allowing users to switch to any installed offline AI TTS engine (e.g. Sherpa-ONNX / VoxSherpa).
- * - Accurately classifies real Google TTS Indian voices by gender:
- *     Hindi (hi-IN):   Female = hia, hic, hif | Male = hid, hie
- *     Marathi (mr-IN): Female = mra, mrf, mrc, mr-in-language | Male = mrb, mrd, mre
- *     English (en-IN): Female = ena, enc, enf | Male = end, ene
+ * - Accurately classifies real Google TTS Indian voices by gender (see
+ *   VoiceGenderClassifier for the verified code maps and the `#female_2`
+ *   name trap): Hindi (hi-IN): Female = hia, hic | Male = hid, hie;
+ *   Marathi (mr-IN): Female = mrf, mr-in-language (verified); English
+ *   (en-IN): Female = ena, enc | Male = end, ene. Fallback passes never
+ *   select a voice positively detected as the opposite gender.
  * - Because Android Google TTS ships only a Female voice for mr-IN on most devices, selecting
  *   VoiceGender.MALE in Marathi mode automatically chooses a genuine Male hi-IN voice that reads
  *   Devanagari naturally — never pitch-shifting a female voice down to sound distorted/robotic.
@@ -283,67 +279,94 @@ class MarathiVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
         }
 
         val targetGender = if (gender == VoiceGender.FEMALE) DetectedGender.FEMALE else DetectedGender.MALE
+        val oppositeGender = if (targetGender == DetectedGender.FEMALE) DetectedGender.MALE else DetectedGender.FEMALE
 
-        for ((langCode, localeTag, requireExactGender) in searchPlan) {
-            val pool = allVoices.filter { voice ->
-                val vLang = voice.locale.language.lowercase(Locale.ROOT)
-                if (vLang != langCode) return@filter false
-                // Prefer exact region match for English (e.g. en-IN vs en-US) when requested
-                if (langCode == "en" && localeTag == "en-IN" && !voice.locale.country.equals("IN", ignoreCase = true)) {
-                    return@filter false
+        fun voicesFor(langCode: String, localeTag: String): List<Voice> = allVoices.filter { voice ->
+            val vLang = voice.locale.language.lowercase(Locale.ROOT)
+            if (vLang != langCode) return@filter false
+            if (langCode == "en" && localeTag == "en-IN" && !voice.locale.country.equals("IN", ignoreCase = true)) return@filter false
+            if (langCode == "en" && localeTag == "en-GB" && !voice.locale.country.equals("GB", ignoreCase = true)) return@filter false
+            true
+        }
+
+        // Pass 1: pick the best CONFIRMED same-gender voice, respecting plan order.
+        // This prevents an unknown/opposite voice in the preferred locale from
+        // shadowing a real same-gender voice in a fallback locale (the root cause
+        // of "female selected but male heard").
+        for ((langCode, localeTag, _) in searchPlan) {
+            val pool = voicesFor(langCode, localeTag).filter { detectVoiceGender(it) == targetGender }
+            val best = pickHighestQualityVoice(pool, targetGender) ?: continue
+            val applied = try { engine.voice = best; true } catch (_: Exception) { false }
+            if (applied) {
+                val actualGender = detectVoiceGender(best)
+                val usingDevanagariMaleFallback =
+                    requested == AppLanguage.MARATHI && gender == VoiceGender.MALE &&
+                        langCode == "hi" && actualGender == DetectedGender.MALE
+                val tunedPitch = if (gender == VoiceGender.FEMALE) 1.00f else 0.96f
+                val status = when {
+                    requested == AppLanguage.MARATHI && langCode == "mr" -> VoiceSupportStatus.MARATHI_READY
+                    requested == AppLanguage.HINDI && langCode == "hi" -> VoiceSupportStatus.MARATHI_READY
+                    requested == AppLanguage.ENGLISH && langCode == "en" -> VoiceSupportStatus.MARATHI_READY
+                    else -> VoiceSupportStatus.FALLBACK_INDIAN_READY
                 }
-                if (langCode == "en" && localeTag == "en-GB" && !voice.locale.country.equals("GB", ignoreCase = true)) {
-                    return@filter false
-                }
-                if (requireExactGender) {
-                    detectVoiceGender(voice) == targetGender
-                } else {
-                    true
-                }
+                return ResolvedSelection(
+                    status = status,
+                    voice = best,
+                    detectedGender = actualGender,
+                    recommendedPitch = tunedPitch,
+                    usingDevanagariMaleFallback = usingDevanagariMaleFallback,
+                    hasDistinctFemale = hasDistinctFemale,
+                    hasDistinctMale = hasDistinctMale,
+                    selectedLocaleCode = langCode
+                )
             }
+        }
 
-            val best = pickHighestQualityVoice(pool, targetGender)
-            if (best != null) {
-                val applied = try {
-                    engine.voice = best
-                    true
-                } catch (_: Exception) {
-                    false
+        // Pass 2: no confirmed same-gender voice anywhere. Pick best UNKNOWN
+        // (never opposite-gender) following plan order.
+        for ((langCode, localeTag, _) in searchPlan) {
+            val pool = voicesFor(langCode, localeTag).filter { detectVoiceGender(it) == DetectedGender.UNKNOWN }
+            val best = pickHighestQualityVoice(pool, targetGender) ?: continue
+            val applied = try { engine.voice = best; true } catch (_: Exception) { false }
+            if (applied) {
+                val tunedPitch = if (gender == VoiceGender.FEMALE) 1.00f else 0.94f
+                val status = when {
+                    requested == AppLanguage.MARATHI && langCode == "mr" -> VoiceSupportStatus.MARATHI_READY
+                    requested == AppLanguage.HINDI && langCode == "hi" -> VoiceSupportStatus.MARATHI_READY
+                    requested == AppLanguage.ENGLISH && langCode == "en" -> VoiceSupportStatus.MARATHI_READY
+                    else -> VoiceSupportStatus.FALLBACK_INDIAN_READY
                 }
-                if (applied) {
-                    val actualGender = detectVoiceGender(best)
-                    val matchedRequestedGender = actualGender == targetGender
-                    val usingDevanagariMaleFallback =
-                        requested == AppLanguage.MARATHI &&
-                            gender == VoiceGender.MALE &&
-                            langCode == "hi" &&
-                            actualGender == DetectedGender.MALE
+                return ResolvedSelection(
+                    status = status,
+                    voice = best,
+                    detectedGender = DetectedGender.UNKNOWN,
+                    recommendedPitch = tunedPitch,
+                    usingDevanagariMaleFallback = false,
+                    hasDistinctFemale = hasDistinctFemale,
+                    hasDistinctMale = hasDistinctMale,
+                    selectedLocaleCode = langCode
+                )
+            }
+        }
 
-                    // Natural human pitch: NEVER warp a female voice down to 0.84f!
-                    val tunedPitch = when {
-                        gender == VoiceGender.FEMALE -> 1.00f
-                        matchedRequestedGender -> 0.96f // Warm, natural real male voice
-                        else -> 0.90f // Gentle fallback only when device has zero real male voices
-                    }
-
-                    val status = when {
-                        requested == AppLanguage.MARATHI && langCode == "mr" -> VoiceSupportStatus.MARATHI_READY
-                        requested == AppLanguage.HINDI && langCode == "hi" -> VoiceSupportStatus.MARATHI_READY
-                        requested == AppLanguage.ENGLISH && langCode == "en" -> VoiceSupportStatus.MARATHI_READY
-                        else -> VoiceSupportStatus.FALLBACK_INDIAN_READY
-                    }
-
-                    return ResolvedSelection(
-                        status = status,
-                        voice = best,
-                        detectedGender = actualGender,
-                        recommendedPitch = tunedPitch,
-                        usingDevanagariMaleFallback = usingDevanagariMaleFallback,
-                        hasDistinctFemale = hasDistinctFemale,
-                        hasDistinctMale = hasDistinctMale,
-                        selectedLocaleCode = langCode
-                    )
-                }
+        // Pass 3 (last resort): only opposite-gender voices exist. Keep natural
+        // pitch (no robotic pitch-warp) and report the actual detected gender.
+        for ((langCode, localeTag, _) in searchPlan) {
+            val pool = voicesFor(langCode, localeTag).filter { detectVoiceGender(it) == oppositeGender }
+            val best = pickHighestQualityVoice(pool, targetGender) ?: continue
+            val applied = try { engine.voice = best; true } catch (_: Exception) { false }
+            if (applied) {
+                val actualGender = detectVoiceGender(best)
+                return ResolvedSelection(
+                    status = VoiceSupportStatus.FALLBACK_INDIAN_READY,
+                    voice = best,
+                    detectedGender = actualGender,
+                    recommendedPitch = 1.0f,
+                    usingDevanagariMaleFallback = false,
+                    hasDistinctFemale = hasDistinctFemale,
+                    hasDistinctMale = hasDistinctMale,
+                    selectedLocaleCode = langCode
+                )
             }
         }
 

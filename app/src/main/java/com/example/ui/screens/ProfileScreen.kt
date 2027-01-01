@@ -906,6 +906,19 @@ fun ProfileScreen(
                             }
                         }
 
+                        // Show actual selected system voice (helps diagnose device TTS mismatch)
+                        if (!sherpaActiveReady && diag.activeVoiceName.isNotBlank()) {
+                            Text(
+                                text = when (selectedLang) {
+                                    AppLanguage.MARATHI -> "सक्रिय आवाज: ${diag.activeVoiceName.takeLast(28)} (${diag.activeVoiceGenderCode})"
+                                    AppLanguage.HINDI -> "सक्रिय आवाज़: ${diag.activeVoiceName.takeLast(28)} (${diag.activeVoiceGenderCode})"
+                                    AppLanguage.ENGLISH -> "Active voice: ${diag.activeVoiceName.takeLast(36)} (${diag.activeVoiceGenderCode})"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = c.inkSecondary
+                            )
+                        }
+
                         // 1-tap Preview Voice + Retry/Install button
                         Row(
                             modifier = Modifier.fillMaxWidth(),

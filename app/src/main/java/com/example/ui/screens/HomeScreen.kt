@@ -1,56 +1,40 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Loop
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,55 +44,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.HomeTab
+import com.example.data.RoutineCategory
 import com.example.data.UiStrings
-import com.example.data.WellnessPlanGenerator
-import com.example.data.YogaGoal
 import com.example.data.YogaRoutine
 import com.example.data.YogaRoutinesRepository
+import com.example.data.YogaStep
 import com.example.ui.YogaUiState
 import com.example.ui.components.AppBottomNav
-import com.example.ui.components.AutoLoopYogaGifContainer
-import com.example.ui.components.rememberGifImageLoader
-import com.example.ui.theme.GlassFill
-import com.example.ui.theme.GlassStroke
-import com.example.util.MarathiUtils
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
-import com.example.ui.theme.LavenderAccent
-import com.example.ui.theme.LavenderDeep
-import com.example.ui.theme.ObsidianDeep
-import com.example.ui.theme.PeachDeep
-import com.example.ui.theme.PeachGlow
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RoseAccent
-import com.example.ui.theme.RoseDeep
-import com.example.ui.theme.SageDeep
-import com.example.ui.theme.SageGlow
-import com.example.ui.theme.SageSoft
-import com.example.ui.theme.TurmericAccent
-import com.example.ui.theme.TurmericWarm
 import com.example.ui.theme.yogColors
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
- * Misty Sage & Obsidian Home Dashboard inspired by the reference wellness UI:
- * - Atmospheric eucalyptus top gradient transitioning seamlessly into obsidian
- * - Circular frosted header controls (Dev Info / Bell / User Avatar)
- * - Glowing featured Daily 20-Min hero card with frosted play pill
- * - Peach-tinted Recommended For You horizontal cards
- * - Floating glassmorphic bottom navigation pill
+ * Home dashboard (Marathi-first) with the requested natural/soothing UI:
+ * warm sand background, sage/terracotta accents, off-white cards, clear Devanagari.
  */
 @Composable
 fun HomeScreen(
@@ -134,507 +92,91 @@ fun HomeScreen(
     val lang = uiState.language
     val strings = uiState.strings
     val progress = uiState.userProgress
-    val gifImageLoader = rememberGifImageLoader()
-    val primaryDaily = YogaRoutinesRepository.allRoutines.first()
-    val secondaryRoutines = YogaRoutinesRepository.allRoutines.drop(1)
-    val selectedRoutine = YogaRoutinesRepository.findRoutineById(uiState.selectedRoutineId)
-    val nextDay = progress.nextPlanDay
-    val personalizedCourse = remember(
-        progress.userName,
-        progress.userAge,
-        progress.userGoal,
-        progress.healthConditions,
-        nextDay,
-        lang
-    ) {
-        WellnessPlanGenerator.buildRoutineForPlanDay(
-            dayNumber = nextDay,
-            userName = progress.userName,
-            age = progress.userAge,
-            goal = progress.userGoal,
-            conditions = progress.healthConditions,
-            language = lang
-        )
-    }
-    val estCalories = remember(personalizedCourse, progress.weightKg) {
-        WellnessPlanGenerator.estimateCalories(personalizedCourse, progress.weightKg)
-    }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    0.0f to c.sunriseTop,
-                    0.20f to c.sunriseMid,
-                    0.42f to c.sunriseFade,
-                    0.66f to c.bg,
-                    1.0f to c.deep
-                )
-            )
-    ) {
+    val primaryDaily = remember { YogaRoutinesRepository.daily20Routine }
+    val recommended = remember {
+        val wanted = listOf("tadasana", "vrikshasana", "bhujangasana", "vajrasana")
+        val fromDaily = primaryDaily.steps.filter { it.id in wanted }
+        val ordered = wanted.mapNotNull { id -> fromDaily.firstOrNull { it.id == id } }
+        (ordered + primaryDaily.steps).distinctBy { it.id }.take(4)
+    }
+    val todayMinutes = progress.totalMinutesPracticed.coerceAtLeast(0)
+    val goalMinutes = 60
+    val goalProgress = (todayMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0f, 1f)
+    val goalPercent = (goalProgress * 100).roundToInt()
+
+    Scaffold(
+        containerColor = c.bg,
+        bottomBar = {
+            AppBottomNav(activeTab = HomeTab.HOME, language = lang, onSelectTab = onSelectTab)
+        },
+        modifier = modifier.fillMaxSize()
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .widthIn(max = 680.dp)
-                .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
+                .padding(innerPadding)
+                .background(c.bg),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. Minimal Frosted Header Bar (Dev Info | Theme Toggle | Bell | Profile Avatar)
             item {
-                HomeTopBar(
-                    strings = strings,
-                    language = lang,
-                    userAvatarPath = uiState.userProgress.userAvatarPath,
-                    bellEnabled = uiState.userProgress.bellEnabled,
-                    isDark = c.isDark,
-                    onOpenDeveloperInfo = onOpenDeveloperInfo,
-                    onToggleTheme = onToggleTheme,
-                    onToggleBell = onToggleBell,
-                    onOpenProfile = onOpenProfile,
-                    modifier = Modifier.padding(horizontal = 18.dp)
+                DashboardTopBar(
+                    greeting = dashboardGreeting(lang),
+                    streakLabel = streakLabel(progress.streakDays, lang),
+                    avatarPath = progress.userAvatarPath,
+                    onProfileClick = onOpenProfile
                 )
             }
 
-            // 2. Expressive Greeting Prompt
             item {
-                Column(
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val shortGreeting = MarathiUtils.shortGreetingForCurrentTime(
-                        language = lang,
-                        userName = uiState.userProgress.userName
-                    )
-                    Text(
-                        text = shortGreeting,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = c.inkSecondary,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = "— ${strings.dailyTitle}",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = c.inkPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // 2a. Meet Your Dedicated Human Instructor (Acharya Ananya)
-            item {
-                val isPreview = LocalInspectionMode.current
-                val portraitPreview = if (isPreview) painterResource(R.drawable.img_instructor_portrait_1798359214262) else null
-                val teacherTitle = when (lang) {
-                    AppLanguage.MARATHI -> "आचार्या अनन्या • तुमची योग प्रशिक्षिका"
-                    AppLanguage.HINDI -> "आचार्या अनन्या • आपकी योग शिक्षिका"
-                    AppLanguage.ENGLISH -> "Acharya Ananya • Your Instructor"
-                }
-                val teacherSubtitle = when (lang) {
-                    AppLanguage.MARATHI -> "आज आपण शांत श्वासासह हळुवार सराव करूया."
-                    AppLanguage.HINDI -> "आज हम शांत सांस के साथ सहज अभ्यास करेंगे।"
-                    AppLanguage.ENGLISH -> "Let's practice calmly together with steady breath."
-                }
-                Surface(
-                    onClick = onStartPersonalizedCourse,
-                    shape = RoundedCornerShape(20.dp),
-                    color = c.card,
-                    border = BorderStroke(1.dp, c.primary.copy(alpha = if (c.isDark) 0.35f else 0.22f)),
-                    shadowElevation = if (c.isDark) 0.dp else 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .testTag("home_human_instructor_card")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(CircleShape)
-                                .background(c.cardElevated)
-                        ) {
-                            if (isPreview) {
-                                Image(
-                                    painter = painterResource(R.drawable.img_instructor_portrait_1798359214262),
-                                    contentDescription = teacherTitle,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                AsyncImage(
-                                    model = R.drawable.img_instructor_portrait_1798359214262,
-                                    placeholder = portraitPreview,
-                                    error = portraitPreview,
-                                    contentDescription = teacherTitle,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = teacherTitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = c.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = teacherSubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.inkSecondary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = c.primary,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = when (lang) {
-                                        AppLanguage.MARATHI -> "सुरू करा"
-                                        AppLanguage.HINDI -> "शुरू करें"
-                                        AppLanguage.ENGLISH -> "Start"
-                                    },
-                                    tint = if (c.isDark) ObsidianDeep else PureWhite,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
+                HeroSessionCard(
+                    title = "आजचा विशेष सराव: सूर्यनमस्कार आणि प्राणायाम",
+                    subtitle = "१५ मिनिटे • सर्व स्तरांसाठी",
+                    cta = "सुरू करा",
+                    onStart = {
+                        onSelectRoutine(primaryDaily.id)
+                        onStartRoutine(primaryDaily.id)
                     }
-                }
-            }
-
-            // 2b. Personalized 30-Day Plan Card (Compact, focused, 1-tap Start!)
-            item {
-                PersonalizedCourseHomeCard(
-                    course = personalizedCourse,
-                    goal = progress.userGoal,
-                    dayNumber = nextDay,
-                    estimatedCalories = estCalories,
-                    safetyActive = progress.healthConditions.isNotEmpty(),
-                    language = lang,
-                    onStart = onStartPersonalizedCourse,
-                    onEditGoal = onOpenPlans,
-                    modifier = Modifier.padding(horizontal = 18.dp)
                 )
             }
 
-            // 3. Compact Stats + Calories Strip (Streak / kcal / Minutes + Music/Voice toggles)
             item {
-                CompactStreakGlassStrip(
-                    strings = strings,
-                    language = lang,
-                    streakDays = progress.streakDays,
-                    totalSessions = progress.totalCaloriesBurned,
-                    totalMinutes = progress.totalMinutesPracticed,
-                    middleLabel = strings.kcalShort,
-                    voiceEnabled = progress.voiceEnabled,
-                    musicEnabled = progress.musicEnabled,
-                    onToggleVoice = onToggleVoice,
-                    onToggleMusic = onToggleMusic,
-                    modifier = Modifier.padding(horizontal = 18.dp)
+                ProgressSummaryRow(
+                    totalMinutes = todayMinutes,
+                    completedAsanas = progress.totalSessions.coerceAtLeast(0),
+                    goalProgress = goalProgress,
+                    goalPercentLabel = "$goalPercent%",
+                    language = lang
                 )
             }
 
-            // 3b. Quick 2-Min Calm Breathing Shortcut (Instant Stress Relief)
-            item {
-                Surface(
-                    onClick = onStartQuickBreath,
-                    shape = RoundedCornerShape(20.dp),
-                    color = c.card.copy(alpha = if (c.isDark) 0.88f else 0.98f),
-                    border = BorderStroke(1.dp, c.lavender.copy(alpha = 0.55f)),
-                    shadowElevation = if (c.isDark) 0.dp else 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .testTag("home_quick_breath_card")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = c.lavender.copy(alpha = 0.22f),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = c.lavender,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = when (lang) {
-                                    AppLanguage.MARATHI -> "त्वरित २-मिनिटे शांत श्वास"
-                                    AppLanguage.HINDI -> "त्वरित २-मिनट शांत श्वास"
-                                    AppLanguage.ENGLISH -> "Quick 2-Min Calm Breath"
-                                },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = c.inkPrimary
-                            )
-                            Text(
-                                text = when (lang) {
-                                    AppLanguage.MARATHI -> "ताण कमी करण्यासाठी त्वरित अनुलोम-विलोम"
-                                    AppLanguage.HINDI -> "तनाव घटाने हेतु तुरंत अनुलोम-विलोम"
-                                    AppLanguage.ENGLISH -> "Guided alternate-nostril breathing reset"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.inkSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = c.lavender,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = when (lang) {
-                                        AppLanguage.MARATHI -> "त्वरित शांत श्वास सुरू करा"
-                                        AppLanguage.HINDI -> "त्वरित शांत श्वास शुरू करें"
-                                        AppLanguage.ENGLISH -> "Start quick breathing"
-                                    },
-                                    tint = if (c.isDark) ObsidianDeep else PureWhite,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            item { SectionTitle("योग प्रकार निवडा") }
 
-            // 3c. Continuous Sequential Task Queue Card (1-Tap Start + Edit)
             item {
-                val queueRoutines = progress.autoQueueRoutineIds.map { YogaRoutinesRepository.findRoutineById(it) }
-                val queueTotalMin = (queueRoutines.sumOf { it.totalDurationSeconds } / 60).coerceAtLeast(1)
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = c.card.copy(alpha = if (c.isDark) 0.88f else 0.98f),
-                    border = BorderStroke(1.2.dp, c.peach.copy(alpha = 0.55f)),
-                    shadowElevation = if (c.isDark) 0.dp else 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .testTag("home_task_queue_card")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clickable(onClick = onOpenTaskQueue)
-                            .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = c.peach.copy(alpha = 0.22f),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                                    contentDescription = null,
-                                    tint = c.peach,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = when (lang) {
-                                        AppLanguage.MARATHI -> "सलग टास्क क्रम"
-                                        AppLanguage.HINDI -> "लगातार टास्क श्रृंखला"
-                                        AppLanguage.ENGLISH -> "Continuous Task Queue"
-                                    },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = c.inkPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (progress.autoQueueLoopEnabled) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = c.lavender.copy(alpha = 0.22f)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Loop,
-                                                contentDescription = strings.loopWord,
-                                                tint = c.lavender,
-                                                modifier = Modifier.size(12.dp)
-                                            )
-                                            Text(
-                                                text = strings.loopWord,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = c.lavender
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Text(
-                                text = "${strings.formatDigits(queueRoutines.size, lang)} " +
-                                    when (lang) {
-                                        AppLanguage.MARATHI -> "टास्क एकापाठोपाठ • ${strings.formatDigits(queueTotalMin, lang)} मि."
-                                        AppLanguage.HINDI -> "टास्क एक के बाद एक • ${strings.formatDigits(queueTotalMin, lang)} मि."
-                                        AppLanguage.ENGLISH -> "tasks in sequence • $queueTotalMin min"
-                                    },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.inkSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        IconButton(
-                            onClick = onOpenTaskQueue,
-                            modifier = Modifier.testTag("home_task_queue_edit_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = when (lang) {
-                                    AppLanguage.MARATHI -> "टास्क क्रम बदला"
-                                    AppLanguage.HINDI -> "टास्क क्रम बदलें"
-                                    AppLanguage.ENGLISH -> "Edit task queue"
-                                },
-                                tint = c.inkSecondary
-                            )
-                        }
-                        Surface(
-                            onClick = onStartAutoQueue,
-                            shape = CircleShape,
-                            color = c.peach,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("home_task_queue_start_btn")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = when (lang) {
-                                        AppLanguage.MARATHI -> "टास्क क्रम सुरू करा"
-                                        AppLanguage.HINDI -> "टास्क क्रम शुरू करें"
-                                        AppLanguage.ENGLISH -> "Start task queue"
-                                    },
-                                    tint = if (c.isDark) ObsidianDeep else PureWhite,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
+                YogaCategoryGrid(
+                    onCategorySelected = { category ->
+                        val routine = routineForCategory(category)
+                        onSelectRoutine(routine.id)
+                        onOpenPlans()
                     }
-                }
-            }
-
-            // 4. Featured Luminous Daily Hero Card
-            item {
-                HeroFeaturedYogaCard(
-                    routine = primaryDaily,
-                    strings = strings,
-                    language = lang,
-                    streakDays = progress.streakDays,
-                    completedToday = progress.completedToday,
-                    onStart = { onStartRoutine(primaryDaily.id) },
-                    modifier = Modifier.padding(horizontal = 18.dp)
                 )
             }
 
-            // 5. "Recommended For You" Peach-Glow Horizontal Cards
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = strings.routinesHeader,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = c.inkPrimary
-                        )
-                        Text(
-                            text = strings.formatMinutes(primaryDaily.totalDurationSeconds, lang),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = c.inkSecondary
-                        )
-                    }
+            item { SectionTitle("शिफारस केलेली आसने") }
 
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        val carouselRoutines =
-                            secondaryRoutines.sortedByDescending {
-                                when {
-                                    it.id == "weight_loss_15" -> 2
-                                    it.id.startsWith("ramdev_") -> 1
-                                    else -> 0
-                                }
-                            } + primaryDaily
-                        itemsIndexed(carouselRoutines) { index, routine ->
-                            val cardCalories = WellnessPlanGenerator.estimateCalories(routine, progress.weightKg)
-                            RecommendedGlowCard(
-                                routine = routine,
-                                estimatedCalories = cardCalories,
-                                customGifPath = progress.customGifPaths[routine.steps.first().id],
-                                gifImageLoader = gifImageLoader,
-                                strings = strings,
-                                language = lang,
-                                cardVariant = index % 4,
-                                isSelected = routine.id == selectedRoutine.id,
-                                onSelect = { onSelectRoutine(routine.id) },
-                                onStart = { onStartRoutine(routine.id) }
-                            )
-                        }
+            items(recommended, key = { it.id }) { step ->
+                AsanaItemCard(
+                    step = step,
+                    language = lang,
+                    onClick = {
+                        onSelectRoutine(primaryDaily.id)
+                        onStartRoutine(primaryDaily.id)
+                    },
+                    onAudioGuideClick = {
+                        onSelectRoutine(primaryDaily.id)
+                        onStartRoutine(primaryDaily.id)
                     }
-                }
-            }
-
-            // 6. Rotating Subhashit / Daily Wellness Quote (Dark Glass)
-            item {
-                DarkGlassSubhashitCard(
-                    strings = strings,
-                    text = uiState.currentSubhashit.displayText(lang),
-                    meaning = uiState.currentSubhashit.displayMeaning(lang),
-                    onNext = onNextSubhashit,
-                    modifier = Modifier.padding(horizontal = 18.dp)
                 )
             }
 
@@ -642,143 +184,80 @@ fun HomeScreen(
                 Text(
                     text = strings.medicalNote,
                     style = MaterialTheme.typography.bodySmall,
-                    color = c.inkSecondary.copy(alpha = 0.78f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 4.dp)
+                    color = c.inkSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
                 )
             }
         }
-
-        // Shared 4-Tab Floating Glassmorphic Navigation Pill: Home | Plans | Progress | Profile
-        AppBottomNav(
-            activeTab = HomeTab.HOME,
-            language = lang,
-            onSelectTab = onSelectTab,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-        )
     }
 }
 
+private fun dashboardGreeting(language: AppLanguage): String = when (language) {
+    AppLanguage.MARATHI -> "सुप्रभात, चला आजचा सराव सुरू करूया"
+    AppLanguage.HINDI -> "सुप्रभात, चलिए आज का अभ्यास शुरू करें"
+    AppLanguage.ENGLISH -> "Good morning, let's begin today's practice"
+}
+
+private fun streakLabel(days: Int, language: AppLanguage): String {
+    val safe = days.coerceAtLeast(0)
+    val num = if (language == AppLanguage.ENGLISH) safe.toString() else safe.toMarathiDigits()
+    return when (language) {
+        AppLanguage.MARATHI -> "🔥 $num दिवस"
+        AppLanguage.HINDI -> "🔥 $num दिन"
+        AppLanguage.ENGLISH -> "🔥 $num days"
+    }
+}
+
+private fun Int.toMarathiDigits(): String {
+    val map = charArrayOf('०','१','२','३','४','५','६','७','८','९')
+    return toString().map { ch -> if (ch.isDigit()) map[ch.digitToInt()] else ch }.joinToString("")
+}
+
+private fun formatNum(value: Int, language: AppLanguage): String =
+    if (language == AppLanguage.ENGLISH) value.toString() else value.toMarathiDigits()
+
+private fun routineForCategory(category: RoutineCategory): YogaRoutine {
+    return YogaRoutinesRepository.allRoutines.firstOrNull { it.category == category }
+        ?: YogaRoutinesRepository.daily20Routine
+}
+
 @Composable
-private fun HomeTopBar(
-    strings: UiStrings,
-    language: AppLanguage,
-    userAvatarPath: String,
-    bellEnabled: Boolean,
-    isDark: Boolean,
-    onOpenDeveloperInfo: () -> Unit,
-    onToggleTheme: () -> Unit,
-    onToggleBell: () -> Unit,
-    onOpenProfile: () -> Unit,
-    modifier: Modifier = Modifier
+private fun DashboardTopBar(
+    greeting: String,
+    streakLabel: String,
+    avatarPath: String,
+    onProfileClick: () -> Unit
 ) {
     val c = yogColors
-    val hasAvatar = userAvatarPath.isNotBlank() && File(userAvatarPath).exists()
-
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            onClick = onOpenDeveloperInfo,
-            shape = CircleShape,
-            color = c.glassFill,
-            border = BorderStroke(1.dp, c.glassStroke),
-            shadowElevation = if (isDark) 0.dp else 4.dp,
-            modifier = Modifier
-                .size(48.dp)
-                .testTag("home_dev_info_button")
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Menu,
-                    contentDescription = strings.devInfoTitle,
-                    tint = c.inkPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(42.dp).clip(CircleShape).background(c.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Spa, contentDescription = null, tint = c.primary, modifier = Modifier.size(22.dp))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.padding(end = 8.dp)) {
+                Text("नमस्कार 🙏", style = MaterialTheme.typography.labelLarge, color = c.inkSecondary, maxLines = 1)
+                Text(greeting, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.inkPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // One-tap Light / Dark theme toggle
-            Surface(
-                onClick = onToggleTheme,
-                shape = CircleShape,
-                color = c.glassFill,
-                border = BorderStroke(1.dp, c.glassStroke),
-                shadowElevation = if (isDark) 0.dp else 4.dp,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("home_theme_toggle")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = when (language) {
-                            AppLanguage.MARATHI -> if (isDark) "लाईट मोड" else "डार्क मोड"
-                            AppLanguage.HINDI -> if (isDark) "लाइट मोड" else "डार्क मोड"
-                            AppLanguage.ENGLISH -> if (isDark) "Switch to light mode" else "Switch to dark mode"
-                        },
-                        tint = if (isDark) TurmericAccent else c.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = RoundedCornerShape(50), color = Color(0xFFFBEBD8), border = BorderStroke(1.dp, Color(0xFFF2D9B8))) {
+                Text(streakLabel, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Color(0xFF9A4E1A), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             }
-
-            Surface(
-                onClick = onToggleBell,
-                shape = CircleShape,
-                color = if (bellEnabled) c.glassFill else c.inkPrimary.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, c.glassStroke),
-                shadowElevation = if (isDark) 0.dp else 4.dp,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("home_bell_toggle")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (bellEnabled) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
-                        contentDescription = strings.reminderTitle,
-                        tint = if (bellEnabled) c.inkPrimary else c.inkSecondary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-
-            Surface(
-                onClick = onOpenProfile,
-                shape = CircleShape,
-                color = if (isDark) SageDeep else c.primary,
-                border = BorderStroke(2.dp, if (isDark) PureWhite.copy(alpha = 0.90f) else PureWhite),
-                shadowElevation = 4.dp,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("home_profile_button")
-            ) {
-                if (hasAvatar) {
-                    AsyncImage(
-                        model = File(userAvatarPath),
-                        contentDescription = strings.profileTitle,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+            Surface(onClick = onProfileClick, shape = CircleShape, color = c.primary.copy(alpha = 0.12f), modifier = Modifier.size(44.dp)) {
+                val file = avatarPath.takeIf { it.isNotBlank() }?.let { File(it) }
+                if (file?.exists() == true) {
+                    AsyncImage(model = file, contentDescription = "प्रोफाइल", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = strings.profileTitle,
-                            tint = PureWhite,
-                            modifier = Modifier.size(24.dp)
-                        )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(Icons.Rounded.Person, contentDescription = "प्रोफाइल", tint = c.primary)
                     }
                 }
             }
@@ -786,199 +265,42 @@ private fun HomeTopBar(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PersonalizedCourseHomeCard(
-    course: YogaRoutine,
-    goal: YogaGoal,
-    dayNumber: Int,
-    estimatedCalories: Int,
-    safetyActive: Boolean,
-    language: AppLanguage,
-    onStart: () -> Unit,
-    onEditGoal: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val c = yogColors
-    val strings = UiStrings.forLanguage(language)
-    val accent = onboardingGoalColor(goal)
-    val goalIcon = onboardingGoalIcon(goal)
-    Surface(
+private fun HeroSessionCard(title: String, subtitle: String, cta: String, onStart: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
         onClick = onStart,
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.5.dp, accent.copy(alpha = if (c.isDark) 0.65f else 0.55f)),
-        shadowElevation = if (c.isDark) 4.dp else 8.dp,
-        color = Color.Transparent,
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("personalized_course_card")
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF2E5A44)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = if (c.isDark) {
-                            listOf(
-                                accent.copy(alpha = 0.28f),
-                                c.card.copy(alpha = 0.94f),
-                                c.deep
-                            )
-                        } else {
-                            listOf(
-                                accent.copy(alpha = 0.16f),
-                                c.card,
-                                c.cardElevated
-                            )
-                        }
-                    )
-                )
-                .padding(16.dp)
+                .background(Brush.linearGradient(listOf(Color(0xFF2E5A44), Color(0xFF4A7C59))))
+                .padding(20.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = accent.copy(alpha = 0.22f),
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = goalIcon,
-                                    contentDescription = null,
-                                    tint = accent,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = c.gold,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = when (language) {
-                                        AppLanguage.MARATHI -> "दिवस ${strings.formatDigits(dayNumber, language)} / ३०"
-                                        AppLanguage.HINDI -> "दिन ${strings.formatDigits(dayNumber, language)} / ३०"
-                                        AppLanguage.ENGLISH -> "Day $dayNumber / 30"
-                                    } + if (safetyActive) " • 🛡️" else "",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = accent,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text(
-                                text = course.displayTitle(language),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = c.inkPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onEditGoal,
-                        modifier = Modifier.testTag("personalized_course_edit_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = when (language) {
-                                AppLanguage.MARATHI -> "३०-दिवस कोर्स पहा"
-                                AppLanguage.HINDI -> "३०-दिन कोर्स देखें"
-                                AppLanguage.ENGLISH -> "View 30-day plan"
-                            },
-                            tint = c.inkAccentSoft,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            Icon(Icons.Rounded.Spa, contentDescription = null, tint = Color.White.copy(alpha = 0.10f), modifier = Modifier.size(170.dp).align(Alignment.CenterEnd))
+            Canvas(modifier = Modifier.size(120.dp).align(Alignment.TopEnd)) {
+                drawCircle(color = Color.White.copy(alpha = 0.06f), radius = size.minDimension / 2f)
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(end = 72.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.14f)) {
+                    Text("आजचा सराव", style = MaterialTheme.typography.labelMedium, color = Color(0xFFF3F8F5), modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
-
-                Text(
-                    text = "${course.displayAudience(language)} • ~${strings.formatCalories(estimatedCalories, language)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = c.inkSecondary,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE6EFEA))
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = onStart,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97736), contentColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
-                    FlowRow(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        course.steps.take(3).forEach { step ->
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (c.isDark) PureWhite.copy(alpha = 0.10f) else c.primary.copy(alpha = 0.10f),
-                                border = BorderStroke(1.dp, c.glassStroke)
-                            ) {
-                                Text(
-                                    text = step.displayTitle(language),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = c.inkPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-
-                    Surface(
-                        onClick = onStart,
-                        shape = RoundedCornerShape(50),
-                        color = if (c.isDark) PureWhite else c.primary,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("personalized_course_start_btn")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = if (c.isDark) ObsidianDeep else PureWhite,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = when (language) {
-                                    AppLanguage.MARATHI -> "सुरू करा"
-                                    AppLanguage.HINDI -> "शुरू करें"
-                                    AppLanguage.ENGLISH -> "Start"
-                                },
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (c.isDark) ObsidianDeep else PureWhite
-                            )
-                        }
-                    }
+                    Text(cta, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -986,470 +308,106 @@ private fun PersonalizedCourseHomeCard(
 }
 
 @Composable
-private fun HeroFeaturedYogaCard(
-    routine: YogaRoutine,
-    strings: UiStrings,
-    language: AppLanguage,
-    streakDays: Int,
-    completedToday: Boolean,
-    onStart: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onStart,
-        shape = RoundedCornerShape(30.dp),
-        color = SageGlow,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.30f)),
-        shadowElevation = 10.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(290.dp)
-            .testTag("start_daily_20_button")
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            val isPreview = androidx.compose.ui.platform.LocalInspectionMode.current
-            // Serene yoga artwork matched to botanical sage atmosphere
-            coil.compose.AsyncImage(
-                model = R.drawable.img_pose_pranayama_1798108501337,
-                contentDescription = routine.displayTitle(language),
-                placeholder = if (isPreview) painterResource(id = R.drawable.img_pose_pranayama_1798108501337) else null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            // Calm forest-slate vignette so bottom title and top pills stay crisp and legible
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                ObsidianDeep.copy(alpha = 0.25f),
-                                Color.Transparent,
-                                ObsidianDeep.copy(alpha = 0.80f)
-                            )
-                        )
-                    )
-            )
-
-            // Top-left frosted white duration pill ("२० मिनिटे")
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = PureWhite.copy(alpha = 0.90f),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = strings.formatMinutes(routine.totalDurationSeconds, language),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = ObsidianDeep,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                )
-            }
-
-            // Top-right frosted streak / bookmark badge
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = GlassFill,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.40f)),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = if (completedToday) Icons.Rounded.CheckCircle else Icons.Rounded.LocalFireDepartment,
-                        contentDescription = null,
-                        tint = if (completedToday) PureWhite else PeachGlow,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = strings.formatDigits(streakDays, language),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = PureWhite
-                    )
-                }
-            }
-
-            // Bottom frosted forest-glass bar with crisp white title + circular white Play button
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = ObsidianDeep.copy(alpha = 0.78f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.30f)),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = routine.displayTitle(language),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${strings.formatDigits(routine.steps.size, language)} ${strings.stepWord} • ${routine.displayAudience(language)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SageSoft,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = PureWhite,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = strings.startDailyCta,
-                                tint = ObsidianDeep,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+private fun ProgressSummaryRow(totalMinutes: Int, completedAsanas: Int, goalProgress: Float, goalPercentLabel: String, language: AppLanguage) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ProgressInfoCard(label = "एकूण वेळ", value = "${formatNum(totalMinutes, language)} मि.", modifier = Modifier.weight(1f))
+        ProgressInfoCard(label = "पूर्ण आसने", value = formatNum(completedAsanas, language), modifier = Modifier.weight(1f))
+        DailyGoalCard(label = "आजचे ध्येय", progress = goalProgress, percentLabel = goalPercentLabel, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun CompactStreakGlassStrip(
-    strings: UiStrings,
-    language: AppLanguage,
-    streakDays: Int,
-    totalSessions: Int,
-    totalMinutes: Int,
-    middleLabel: String = strings.totalSessionsLabel,
-    voiceEnabled: Boolean,
-    musicEnabled: Boolean,
-    onToggleVoice: () -> Unit,
-    onToggleMusic: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun ProgressInfoCard(label: String, value: String, modifier: Modifier = Modifier) {
     val c = yogColors
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = c.card.copy(alpha = if (c.isDark) 0.88f else 0.98f),
-        border = BorderStroke(1.dp, c.glassStroke),
-        shadowElevation = if (c.isDark) 0.dp else 6.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("streak_summary_card")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            MiniStat(
-                value = strings.formatDigits(streakDays, language),
-                label = strings.streakDaysLabel,
-                tint = c.peach
-            )
-            MiniStat(
-                value = strings.formatDigits(totalSessions, language),
-                label = middleLabel,
-                tint = c.rose
-            )
-            MiniStat(
-                value = strings.formatDigits(totalMinutes, language),
-                label = strings.totalMinutesLabel,
-                tint = c.inkPrimary
-            )
+    Card(modifier = modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.card), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = BorderStroke(1.dp, c.outlineVariant)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = c.inkSecondary, maxLines = 2)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+        }
+    }
+}
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Surface(
-                    onClick = onToggleMusic,
-                    shape = CircleShape,
-                    color = if (musicEnabled) c.primary.copy(alpha = 0.16f) else Color.Transparent,
-                    border = BorderStroke(1.dp, if (musicEnabled) c.primary.copy(alpha = 0.5f) else c.glassStroke),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_music_toggle")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
-                            contentDescription = strings.musicBtn,
-                            tint = if (musicEnabled) c.primary else c.inkSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                Surface(
-                    onClick = onToggleVoice,
-                    shape = CircleShape,
-                    color = if (voiceEnabled) c.peach.copy(alpha = 0.16f) else Color.Transparent,
-                    border = BorderStroke(1.dp, if (voiceEnabled) c.peach.copy(alpha = 0.5f) else c.glassStroke),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_voice_toggle")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (voiceEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
-                            contentDescription = strings.selectVoice,
-                            tint = if (voiceEnabled) c.peach else c.inkSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+@Composable
+private fun DailyGoalCard(label: String, progress: Float, percentLabel: String, modifier: Modifier = Modifier) {
+    val c = yogColors
+    Card(modifier = modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.card), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = BorderStroke(1.dp, c.outlineVariant)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = c.inkSecondary, maxLines = 2)
+            Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxSize(), color = c.primary, trackColor = c.primary.copy(alpha = 0.15f), strokeWidth = 5.dp, strokeCap = StrokeCap.Round)
+                Text(percentLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.inkPrimary)
+            }
+        }
+    }
+}
+
+private data class YogaCategoryUi(val title: String, val icon: ImageVector, val tint: Color, val category: RoutineCategory)
+
+@Composable
+private fun YogaCategoryGrid(onCategorySelected: (RoutineCategory) -> Unit) {
+    val categories = listOf(
+        YogaCategoryUi("सकाळचा योग", Icons.Rounded.WbSunny, Color(0xFFE8F3EE), RoutineCategory.DAILY_COMPLETE),
+        YogaCategoryUi("प्राणायाम व श्वसन", Icons.Rounded.Air, Color(0xFFE6F0F5), RoutineCategory.DIABETES_BP),
+        YogaCategoryUi("ताणतणाव मुक्ती", Icons.Rounded.Spa, Color(0xFFFAEDE6), RoutineCategory.BACK_PAIN),
+        YogaCategoryUi("ध्यान आणि शांती", Icons.Rounded.SelfImprovement, Color(0xFFF0EDF7), RoutineCategory.SENIOR_CHAIR)
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        categories.chunked(2).forEach { rowItems ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rowItems.forEach { item -> CategoryCard(item = item, onClick = { onCategorySelected(item.category) }, modifier = Modifier.weight(1f)) }
+                if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun MiniStat(value: String, label: String, tint: Color) {
+private fun CategoryCard(item: YogaCategoryUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = yogColors
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = tint
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = c.inkSecondary,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun RecommendedGlowCard(
-    routine: YogaRoutine,
-    estimatedCalories: Int,
-    customGifPath: String?,
-    gifImageLoader: coil.ImageLoader,
-    strings: UiStrings,
-    language: AppLanguage,
-    cardVariant: Int,
-    isSelected: Boolean,
-    onSelect: () -> Unit,
-    onStart: () -> Unit
-) {
-    val firstStep = routine.steps.first()
-    // Rich 4-tone mixed glow: Peach-Saffron | Lotus-Rose | Honey-Gold | Soft Lavender
-    val glowTop = when (cardVariant) {
-        0 -> PeachGlow
-        1 -> RoseAccent
-        2 -> TurmericAccent
-        else -> LavenderAccent
-    }
-    val glowBottom = when (cardVariant) {
-        0 -> PeachDeep
-        1 -> RoseDeep
-        2 -> TurmericWarm
-        else -> LavenderDeep
-    }
-
-    Surface(
-        onClick = {
-            onSelect()
-            onStart()
-        },
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) glowTop.copy(alpha = 0.85f) else GlassStroke
-        ),
-        shadowElevation = 6.dp,
-        modifier = Modifier
-            .width(204.dp)
-            .height(232.dp)
-            .testTag("routine_card_${routine.id}")
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AutoLoopYogaGifContainer(
-                animationType = firstStep.animationType,
-                customGifPath = customGifPath,
-                gifImageLoader = gifImageLoader,
-                contentDescription = routine.displayTitle(language),
-                isPlaying = true,
-                showBadge = true,
-                compactBadge = true,
-                contentScale = ContentScale.Crop,
-                language = language,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Soft botanical tint fading smoothly into calm forest scrim
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                glowTop.copy(alpha = 0.24f),
-                                glowBottom.copy(alpha = 0.10f),
-                                ObsidianDeep.copy(alpha = 0.86f)
-                            )
-                        )
-                    )
-            )
-
-            // Top-left frosted white duration pill
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = PureWhite.copy(alpha = 0.90f),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(12.dp)
-            ) {
-                Text(
-                    text = strings.formatMinutes(routine.totalDurationSeconds, language),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = ObsidianDeep,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = item.tint), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), border = BorderStroke(1.dp, Color(0x11000000))) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
+                Icon(item.icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(22.dp))
             }
-
-            // Bottom title + circular white play button
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = routine.displayShortTitle(language),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = PureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${strings.formatDigits(routine.steps.size, language)} ${strings.stepWord} • ~${strings.formatCalories(estimatedCalories, language)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = PureWhite.copy(alpha = 0.82f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = PureWhite,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = routine.displayTitle(language),
-                            tint = ObsidianDeep,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
+            Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.inkPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun DarkGlassSubhashitCard(
-    strings: UiStrings,
-    text: String,
-    meaning: String,
-    onNext: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun SectionTitle(title: String) {
     val c = yogColors
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = c.card.copy(alpha = if (c.isDark) 0.90f else 0.98f),
-        border = BorderStroke(1.dp, c.glassStroke),
-        shadowElevation = if (c.isDark) 0.dp else 6.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("subhashit_card")
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WbSunny,
-                        contentDescription = null,
-                        tint = c.gold,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = strings.subhashitTitle,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = c.peach,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                IconButton(
-                    onClick = onNext,
-                    modifier = Modifier.testTag("next_subhashit_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = strings.subhashitTitle,
-                        tint = c.inkAccentSoft
-                    )
+    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = c.inkPrimary, modifier = Modifier.padding(top = 2.dp))
+}
+
+@Composable
+private fun AsanaItemCard(step: YogaStep, language: AppLanguage, onClick: () -> Unit, onAudioGuideClick: () -> Unit) {
+    val c = yogColors
+    val sanskrit = when (step.id) {
+        "tadasana" -> "Tāḍāsana"
+        "vrikshasana" -> "Vṛkṣāsana"
+        "bhujangasana" -> "Bhujaṅgāsana"
+        "vajrasana" -> "Vajrāsana"
+        else -> step.displaySubtitle(language)
+    }
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.card), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = BorderStroke(1.dp, c.outlineVariant)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(c.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = c.primary, modifier = Modifier.size(28.dp))
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(step.displayTitle(language), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.inkPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sanskrit, style = MaterialTheme.typography.bodySmall, color = c.inkSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(modifier = Modifier.height(2.dp))
+                Surface(shape = RoundedCornerShape(50), color = c.cardElevated) {
+                    Text("${formatNum((step.durationSeconds / 60).coerceAtLeast(1), language)} मिनिटे", style = MaterialTheme.typography.labelSmall, color = c.primary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                 }
             }
-
-            AnimatedContent(
-                targetState = Pair(text, meaning),
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "subhashit_fade"
-            ) { (quote, desc) ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "“$quote”",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = c.inkPrimary
-                    )
-                    Text(
-                        text = desc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.inkSecondary
-                    )
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(onClick = onAudioGuideClick, shape = CircleShape, color = c.peach.copy(alpha = 0.12f), modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.VolumeUp, contentDescription = "ऑडिओ मार्गदर्शन", tint = c.peach, modifier = Modifier.size(22.dp))
                 }
             }
         }
