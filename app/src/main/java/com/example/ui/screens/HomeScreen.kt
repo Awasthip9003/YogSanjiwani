@@ -155,14 +155,20 @@ fun HomeScreen(
                 )
             }
 
-            item { SectionTitle("योग प्रकार निवडा") }
+            item { SectionTitle(allYogaTypesTitle(lang)) }
 
-            item {
-                YogaCategoryGrid(
-                    onCategorySelected = { category ->
-                        val routine = routineForCategory(category)
+            val allRoutines = remember { YogaRoutinesRepository.allRoutines }
+            items(allRoutines, key = { it.id }) { routine ->
+                DashboardRoutineCard(
+                    routine = routine,
+                    language = lang,
+                    onOpen = {
                         onSelectRoutine(routine.id)
                         onOpenPlans()
+                    },
+                    onStart = {
+                        onSelectRoutine(routine.id)
+                        onStartRoutine(routine.id)
                     }
                 )
             }
@@ -237,9 +243,10 @@ private fun Int.toMarathiDigits(): String {
 private fun formatNum(value: Int, language: AppLanguage): String =
     if (language == AppLanguage.ENGLISH) value.toString() else value.toMarathiDigits()
 
-private fun routineForCategory(category: RoutineCategory): YogaRoutine {
-    return YogaRoutinesRepository.allRoutines.firstOrNull { it.category == category }
-        ?: YogaRoutinesRepository.findRoutineById("daily_20")
+private fun allYogaTypesTitle(language: AppLanguage): String = when (language) {
+    AppLanguage.MARATHI -> "सर्व योग प्रकार"
+    AppLanguage.HINDI -> "सभी योग प्रकार"
+    AppLanguage.ENGLISH -> "All Yoga Types"
 }
 
 @Composable
@@ -391,6 +398,100 @@ private fun CategoryCard(item: YogaCategoryUi, onClick: () -> Unit, modifier: Mo
                 Icon(item.icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(22.dp))
             }
             Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.inkPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun DashboardRoutineCard(
+    routine: YogaRoutine,
+    language: AppLanguage,
+    onOpen: () -> Unit,
+    onStart: () -> Unit
+) {
+    val c = yogColors
+    val categoryLabel = when (routine.category) {
+        RoutineCategory.DAILY_COMPLETE -> if (language == AppLanguage.ENGLISH) "Complete Daily Yoga" else if (language == AppLanguage.HINDI) "दैनिक संपूर्ण योग" else "संपूर्ण योग"
+        RoutineCategory.WEIGHT_LOSS -> if (language == AppLanguage.ENGLISH) "Weight Loss Yoga" else if (language == AppLanguage.HINDI) "वजन घटाने का योग" else "वजन कमी योग"
+        RoutineCategory.BACK_PAIN -> if (language == AppLanguage.ENGLISH) "Back Care" else if (language == AppLanguage.HINDI) "पीठ देखभाल" else "पाठदुखी निवारण"
+        RoutineCategory.DIABETES_BP -> if (language == AppLanguage.ENGLISH) "Diabetes & BP" else if (language == AppLanguage.HINDI) "मधुमेह व बीपी" else "मधुमेह व रक्तदाब"
+        RoutineCategory.SENIOR_CHAIR -> if (language == AppLanguage.ENGLISH) "Chair Yoga" else if (language == AppLanguage.HINDI) "कुर्सी योग" else "चेयर योग"
+    }
+    val minutes = (routine.totalDurationSeconds / 60).coerceAtLeast(1)
+
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = c.card),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, c.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Surface(shape = RoundedCornerShape(50), color = c.primary.copy(alpha = 0.10f)) {
+                        Text(
+                            text = categoryLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                    Text(
+                        text = routine.displayTitle(language),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = c.inkPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = routine.displayDescription(language),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.inkSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButtonNoLabel(onClick = onStart)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${formatNum(minutes, language)} ${if (language == AppLanguage.ENGLISH) "min" else "मिनिटे"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.inkSecondary
+                )
+                Text("•", color = c.inkSecondary)
+                Text(
+                    text = "${formatNum(routine.steps.size, language)} ${if (language == AppLanguage.ENGLISH) "steps" else "पायऱ्या"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.inkSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconButtonNoLabel(onClick: () -> Unit) {
+    val c = yogColors
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = c.peach,
+        modifier = Modifier.size(44.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
         }
     }
 }
