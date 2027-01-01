@@ -60,6 +60,8 @@ import com.example.data.YogaRoutinesRepository
 import com.example.data.YogaStep
 import com.example.ui.YogaUiState
 import com.example.ui.components.AnimatedAsanaStepCard
+import com.example.ui.components.MiniLoopingYogaPreview
+import com.example.ui.components.YogaPosePreviewRepository
 import com.example.ui.components.AppBottomNav
 import com.example.ui.components.AsanaPoseType
 import com.example.ui.theme.yogColors
@@ -409,10 +411,15 @@ private fun AsanaItemCard(step: YogaStep, language: AppLanguage, onClick: () -> 
         "vajrasana" -> "Vajrāsana"
         else -> step.displaySubtitle(language)
     }
+    val previewRoutine = YogaPosePreviewRepository.forId(step.id)
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.card), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = BorderStroke(1.dp, c.outlineVariant)) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(c.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = c.primary, modifier = Modifier.size(28.dp))
+                if (previewRoutine != null) {
+                    MiniLoopingYogaPreview(routine = previewRoutine, modifier = Modifier.fillMaxSize().padding(4.dp))
+                } else {
+                    Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = c.primary, modifier = Modifier.size(28.dp))
+                }
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

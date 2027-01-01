@@ -396,7 +396,7 @@ fun SuryaNamaskarAnimatedPlayer(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 LinearProgressIndicator(
-                    progress = (currentIndex + 1) / 12f,
+                    progress = { (currentIndex + 1) / 12f },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
