@@ -120,6 +120,8 @@ import com.example.ui.components.AutoLoopYogaGifContainer
 import com.example.ui.components.HumanInstructorCoachCard
 import com.example.ui.components.MandalaBackdrop
 import com.example.ui.components.NaturalHumanInstructorStage
+import com.example.ui.components.SuryaNamaskarAnimatedPlayer
+import com.example.data.YogaAnimationType
 import com.example.ui.components.StepCountdownStrip
 import com.example.ui.components.StepProgressBar
 import com.example.ui.components.poseDrawableRes
@@ -587,7 +589,16 @@ fun PlayerScreen(
                         .height(296.dp)
                         .clip(RoundedCornerShape(26.dp))
                 ) {
-                    if (isGifActive) {
+                    if (step.animationType == YogaAnimationType.SURYA_NAMASKAR && customGifPath == null) {
+                        SuryaNamaskarAnimatedPlayer(
+                            language = lang,
+                            autoPlay = uiState.isPlaying,
+                            showControls = false,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("player_surya_namaskar_player")
+                        )
+                    } else if (isGifActive) {
                         AutoLoopYogaGifContainer(
                             animationType = step.animationType,
                             customGifPath = customGifPath,
