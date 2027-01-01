@@ -306,7 +306,7 @@ fun SuryaNamaskarAnimatedPlayer(
             modifier = modifier
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(c.sandWarm, c.primary.copy(alpha = 0.08f))
+                        colors = listOf(c.bg, c.primary.copy(alpha = 0.08f))
                     )
                 )
         ) {
@@ -414,7 +414,7 @@ fun SuryaNamaskarAnimatedPlayer(
                         .clip(RoundedCornerShape(20.dp))
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(c.sandWarm, c.primary.copy(alpha = 0.08f))
+                                colors = listOf(c.bg, c.primary.copy(alpha = 0.08f))
                             )
                         ),
                     contentAlignment = Alignment.Center
