@@ -212,11 +212,233 @@ object UniversalYogaRepository {
         )
     )
 
+    val vajrasana = UYogaRoutine(
+        id = "vajrasana",
+        titleMr = "वज्रासन (पचन व ध्यान)",
+        titleHi = "वज्रासन (पाचन व ध्यान)",
+        titleEn = "Vajrasana (Digestion & Calm)",
+        steps = listOf(
+            UYogaStep(
+                "पायरी १: गुडघ्यांवर उभे राहा", "चरण १: घुटनों के बल आएँ", "Step 1: Kneel upright",
+                "योगा मॅटवर दोन्ही गुडघे जमिनीवर टेकवून कंबर ताठ ठेवा.", "मैट पर दोनों घुटने टिकाकर कमर सीधी रखें।", "Kneel on the mat and keep your spine straight.",
+                "नैसर्गिक श्वास", "सामान्य सांस", "Natural breath", 3,
+                UPose(
+                    head = Offset(0.50f, 0.30f), shoulder = Offset(0.50f, 0.40f),
+                    frontElbow = Offset(0.45f, 0.54f), frontHand = Offset(0.45f, 0.66f),
+                    backElbow = Offset(0.55f, 0.54f), backHand = Offset(0.55f, 0.66f),
+                    hip = Offset(0.50f, 0.64f),
+                    frontKnee = Offset(0.54f, 0.85f), frontAnkle = Offset(0.34f, 0.88f),
+                    backKnee = Offset(0.50f, 0.85f), backAnkle = Offset(0.32f, 0.88f),
+                    breathRadiusScale = 0.90f
+                )
+            ),
+            UYogaStep(
+                "पायरी २: टाचांवर बसा", "चरण २: एड़ियों पर बैठें", "Step 2: Sit on heels",
+                "दोन्ही पायांचे अंगठे जवळ आणून टाचांवर हळूहळू खाली बसा.", "पैरों के अंगूठे पास लाकर धीरे से एड़ियों पर बैठें।", "Bring big toes together and gently sit back on your heels.",
+                "श्वास बाहेर सोडा", "सांस बाहर छोड़ें", "Exhale", 3,
+                UPose(
+                    head = Offset(0.44f, 0.44f), shoulder = Offset(0.44f, 0.54f),
+                    frontElbow = Offset(0.48f, 0.66f), frontHand = Offset(0.58f, 0.74f),
+                    backElbow = Offset(0.46f, 0.66f), backHand = Offset(0.56f, 0.74f),
+                    hip = Offset(0.42f, 0.76f),
+                    frontKnee = Offset(0.62f, 0.85f), frontAnkle = Offset(0.36f, 0.88f),
+                    backKnee = Offset(0.60f, 0.85f), backAnkle = Offset(0.35f, 0.88f),
+                    breathRadiusScale = 1.05f
+                )
+            ),
+            UYogaStep(
+                "पायरी ३: पाठीचा कणा ताठ व स्थिर", "चरण ३: रीढ़ सीधी और स्थिर", "Step 3: Spine tall and still",
+                "दोन्ही तळहात मांड्यांवर ठेवा, डोळे मिटून संथ श्वास सुरू ठेवा.", "हथेलियाँ जाँघों पर रखें, आँखें बंद करें और शांत सांस लें।", "Rest palms on thighs, close eyes, and breathe slowly.",
+                "दीर्घ आणि शांत श्वास", "गहरी और शांत सांस", "Long calm breath", 5,
+                UPose(
+                    head = Offset(0.42f, 0.42f), shoulder = Offset(0.42f, 0.52f),
+                    frontElbow = Offset(0.47f, 0.65f), frontHand = Offset(0.59f, 0.74f),
+                    backElbow = Offset(0.45f, 0.65f), backHand = Offset(0.57f, 0.74f),
+                    hip = Offset(0.42f, 0.76f),
+                    frontKnee = Offset(0.62f, 0.85f), frontAnkle = Offset(0.36f, 0.88f),
+                    backKnee = Offset(0.60f, 0.85f), backAnkle = Offset(0.35f, 0.88f),
+                    breathRadiusScale = 1.30f
+                )
+            )
+        )
+    )
+
+    val padmasana = UYogaRoutine(
+        id = "padmasana",
+        titleMr = "पद्मासन (ध्यान व एकाग्रता)",
+        titleHi = "पद्मासन (ध्यान व एकाग्रता)",
+        titleEn = "Padmasana (Meditation & Focus)",
+        steps = listOf(
+            UYogaStep(
+                "पायरी १: दंडासनात बसा", "चरण १: दंडासन में बैठें", "Step 1: Sit in Dandasana",
+                "दोन्ही पाय समोर सरळ पसरून पाठीचा कणा ताठ ठेवून बसा.", "दोनों पैर सामने फैलाकर सीधे बैठें।", "Sit with legs extended forward and spine tall.",
+                "श्वास आत घ्या", "सांस अंदर लें", "Inhale", 3,
+                UPose(
+                    head = Offset(0.34f, 0.34f), shoulder = Offset(0.34f, 0.46f),
+                    frontElbow = Offset(0.34f, 0.62f), frontHand = Offset(0.36f, 0.78f),
+                    backElbow = Offset(0.32f, 0.62f), backHand = Offset(0.34f, 0.78f),
+                    hip = Offset(0.34f, 0.76f),
+                    frontKnee = Offset(0.56f, 0.79f), frontAnkle = Offset(0.78f, 0.82f),
+                    backKnee = Offset(0.54f, 0.78f), backAnkle = Offset(0.76f, 0.81f),
+                    breathRadiusScale = 0.85f
+                )
+            ),
+            UYogaStep(
+                "पायरी २: पाय मांडीवर ठेवा", "चरण २: पैर जाँघ पर रखें", "Step 2: Cross legs into lotus",
+                "उजवा पाय डाव्या मांडीवर आणि डावा पाय उजव्या मांडीवर ठेवा.", "दायाँ पैर बाएँ जाँघ पर और बायाँ दाएँ पर रखें।", "Place each foot on the opposite thigh comfortably.",
+                "श्वास बाहेर सोडा", "सांस बाहर छोड़ें", "Exhale", 3,
+                UPose(
+                    head = Offset(0.50f, 0.28f), shoulder = Offset(0.50f, 0.40f),
+                    frontElbow = Offset(0.38f, 0.56f), frontHand = Offset(0.32f, 0.72f),
+                    backElbow = Offset(0.62f, 0.56f), backHand = Offset(0.68f, 0.72f),
+                    hip = Offset(0.50f, 0.70f),
+                    frontKnee = Offset(0.28f, 0.78f), frontAnkle = Offset(0.54f, 0.74f),
+                    backKnee = Offset(0.72f, 0.78f), backAnkle = Offset(0.46f, 0.74f),
+                    breathRadiusScale = 1.05f
+                )
+            ),
+            UYogaStep(
+                "पायरी ३: ज्ञानमुद्रा आणि ध्यान", "चरण ३: ज्ञानमुद्रा और ध्यान", "Step 3: Mudra and meditation",
+                "दोन्ही हात गुडघ्यांवर ज्ञानमुद्रेत ठेवा, डोळे बंद करून श्वासावर लक्ष केंद्रित करा.", "हाथ ज्ञानमुद्रा में रखें, आँखें बंद कर सांस पर ध्यान दें।", "Rest hands in Gyan mudra, close eyes, and focus on breath.",
+                "संथ व खोल श्वास", "धीमी और गहरी सांस", "Slow deep breath", 5,
+                UPose(
+                    head = Offset(0.50f, 0.27f), shoulder = Offset(0.50f, 0.39f),
+                    frontElbow = Offset(0.36f, 0.55f), frontHand = Offset(0.28f, 0.73f),
+                    backElbow = Offset(0.64f, 0.55f), backHand = Offset(0.72f, 0.73f),
+                    hip = Offset(0.50f, 0.70f),
+                    frontKnee = Offset(0.27f, 0.79f), frontAnkle = Offset(0.54f, 0.74f),
+                    backKnee = Offset(0.73f, 0.79f), backAnkle = Offset(0.46f, 0.74f),
+                    breathRadiusScale = 1.40f
+                )
+            )
+        )
+    )
+
+    val trikonasana = UYogaRoutine(
+        id = "trikonasana",
+        titleMr = "त्रिकोणासन (कंबर लवचिकता)",
+        titleHi = "त्रिकोणासन (कमर लचीलापन)",
+        titleEn = "Trikonasana (Side Stretch)",
+        steps = listOf(
+            UYogaStep(
+                "पायरी १: पायांमध्ये अंतर घ्या", "चरण १: पैरों में दूरी रखें", "Step 1: Wide stance",
+                "दोन्ही पायांमध्ये सुमारे ३ फूट अंतर ठेवून सरळ उभे राहा.", "पैरों में लगभग 3 फुट दूरी रखकर सीधे खड़े हों।", "Stand with feet about 3 feet apart.",
+                "नैसर्गिक श्वास", "सामान्य सांस", "Natural breath", 3,
+                UPose(
+                    head = Offset(0.50f, 0.23f), shoulder = Offset(0.50f, 0.34f),
+                    frontElbow = Offset(0.43f, 0.48f), frontHand = Offset(0.42f, 0.60f),
+                    backElbow = Offset(0.57f, 0.48f), backHand = Offset(0.58f, 0.60f),
+                    hip = Offset(0.50f, 0.55f),
+                    frontKnee = Offset(0.38f, 0.71f), frontAnkle = Offset(0.32f, 0.88f),
+                    backKnee = Offset(0.62f, 0.71f), backAnkle = Offset(0.68f, 0.88f),
+                    breathRadiusScale = 0.90f
+                )
+            ),
+            UYogaStep(
+                "पायरी २: हात खांद्यांच्या रेषेत पसरवा", "चरण २: हाथ फैलाएँ", "Step 2: Arms wide",
+                "दोन्ही हात जमिनीला समांतर खांद्यांच्या पातळीवर सरळ पसरवा.", "दोनों हाथ कंधे की ऊँचाई पर फैलाएँ।", "Extend both arms out at shoulder level.",
+                "श्वास आत घ्या", "सांस अंदर लें", "Inhale", 3,
+                UPose(
+                    head = Offset(0.50f, 0.23f), shoulder = Offset(0.50f, 0.34f),
+                    frontElbow = Offset(0.35f, 0.34f), frontHand = Offset(0.22f, 0.34f),
+                    backElbow = Offset(0.65f, 0.34f), backHand = Offset(0.78f, 0.34f),
+                    hip = Offset(0.50f, 0.55f),
+                    frontKnee = Offset(0.38f, 0.71f), frontAnkle = Offset(0.32f, 0.88f),
+                    backKnee = Offset(0.62f, 0.71f), backAnkle = Offset(0.68f, 0.88f),
+                    breathRadiusScale = 1.25f
+                )
+            ),
+            UYogaStep(
+                "पायरी ३: डाव्या बाजूला झुका", "चरण ३: बाएँ झुकें", "Step 3: Bend left",
+                "कंबरेतून डावीकडे झुकून डावा हात पायाच्या घोट्याला लावा व उजवा हात वर आकाशाकडे ताणा.", "कमर से बाएँ झुकें, बायाँ हाथ टखने पर, दायाँ ऊपर।", "Bend left from the waist, left hand to ankle, right arm up.",
+                "श्वास बाहेर सोडा", "सांस बाहर छोड़ें", "Exhale", 4,
+                UPose(
+                    head = Offset(0.31f, 0.48f), shoulder = Offset(0.37f, 0.52f),
+                    frontElbow = Offset(0.34f, 0.69f), frontHand = Offset(0.32f, 0.85f),
+                    backElbow = Offset(0.38f, 0.35f), backHand = Offset(0.39f, 0.18f),
+                    hip = Offset(0.53f, 0.56f),
+                    frontKnee = Offset(0.41f, 0.72f), frontAnkle = Offset(0.32f, 0.88f),
+                    backKnee = Offset(0.62f, 0.72f), backAnkle = Offset(0.68f, 0.88f),
+                    breathRadiusScale = 1.15f
+                )
+            ),
+            UYogaStep(
+                "पायरी ४: उजव्या बाजूला झुका", "चरण ४: दाएँ झुकें", "Step 4: Bend right",
+                "आता हळूहळू वर येऊन उजव्या बाजूला झुका आणि डावा हात वर ताणा.", "धीरे ऊपर आकर दाएँ झुकें, बायाँ हाथ ऊपर।", "Rise and bend to the right, left arm reaching up.",
+                "श्वास बाहेर सोडा", "सांस बाहर छोड़ें", "Exhale", 4,
+                UPose(
+                    head = Offset(0.69f, 0.48f), shoulder = Offset(0.63f, 0.52f),
+                    frontElbow = Offset(0.62f, 0.35f), frontHand = Offset(0.61f, 0.18f),
+                    backElbow = Offset(0.66f, 0.69f), backHand = Offset(0.68f, 0.85f),
+                    hip = Offset(0.47f, 0.56f),
+                    frontKnee = Offset(0.38f, 0.72f), frontAnkle = Offset(0.32f, 0.88f),
+                    backKnee = Offset(0.59f, 0.72f), backAnkle = Offset(0.68f, 0.88f),
+                    breathRadiusScale = 1.15f
+                )
+            )
+        )
+    )
+
+    val bhujangasana = UYogaRoutine(
+        id = "bhujangasana",
+        titleMr = "भुजंगासन (पाठदुखी निवारण)",
+        titleHi = "भुजंगासन (पीठ दर्द राहत)",
+        titleEn = "Bhujangasana (Back Relief)",
+        steps = listOf(
+            UYogaStep(
+                "पायरी १: पोटावर सरळ झोपा", "चरण १: पेट के बल लेटें", "Step 1: Lie on stomach",
+                "योगा मॅटवर पोटावर झोपा, कपाळ जमिनीला टेकवा आणि तळहात खांद्यांच्या खाली ठेवा.", "मैट पर पेट के बल लेटें, माथा जमीन पर रखें।", "Lie on your stomach with forehead down and palms under shoulders.",
+                "श्वास बाहेर सोडा", "सांस बाहर छोड़ें", "Exhale", 3,
+                UPose(
+                    head = Offset(0.78f, 0.84f), shoulder = Offset(0.68f, 0.84f),
+                    frontElbow = Offset(0.60f, 0.76f), frontHand = Offset(0.68f, 0.88f),
+                    backElbow = Offset(0.58f, 0.76f), backHand = Offset(0.66f, 0.88f),
+                    hip = Offset(0.46f, 0.85f),
+                    frontKnee = Offset(0.30f, 0.86f), frontAnkle = Offset(0.14f, 0.88f),
+                    backKnee = Offset(0.28f, 0.86f), backAnkle = Offset(0.12f, 0.88f),
+                    breathRadiusScale = 0.80f
+                )
+            ),
+            UYogaStep(
+                "पायरी २: छाती अर्धी वर उचला", "चरण २: छाती आधी उठाएँ", "Step 2: Lift chest halfway",
+                "हातांवर सौम्य भार देऊन हनुवटी आणि छाती जमिनीपासून हळूहळू वर उचला.", "हाथों पर हल्का भार देकर छाती ऊपर उठाएँ।", "Press gently and lift chin and chest off the mat.",
+                "श्वास आत घ्या", "सांस अंदर लें", "Inhale", 3,
+                UPose(
+                    head = Offset(0.76f, 0.64f), shoulder = Offset(0.69f, 0.70f),
+                    frontElbow = Offset(0.63f, 0.77f), frontHand = Offset(0.69f, 0.88f),
+                    backElbow = Offset(0.61f, 0.77f), backHand = Offset(0.67f, 0.88f),
+                    hip = Offset(0.47f, 0.85f),
+                    frontKnee = Offset(0.31f, 0.86f), frontAnkle = Offset(0.15f, 0.88f),
+                    backKnee = Offset(0.29f, 0.86f), backAnkle = Offset(0.13f, 0.88f),
+                    breathRadiusScale = 1.15f
+                )
+            ),
+            UYogaStep(
+                "पायरी ३: पूर्ण भुजंगासन स्थिती", "चरण ३: पूर्ण भुजंगासन", "Step 3: Full cobra pose",
+                "नाभीपर्यंतचा भाग वर उचलून मान किंचित मागे झुकवा आणि वर पहा.", "नाभि तक ऊपर उठाएँ और ऊपर देखें।", "Lift up to the navel, gently arch back, and look up.",
+                "दीर्घ श्वास घ्या", "गहरी सांस लें", "Deep breath", 4,
+                UPose(
+                    head = Offset(0.75f, 0.45f), shoulder = Offset(0.70f, 0.56f),
+                    frontElbow = Offset(0.70f, 0.72f), frontHand = Offset(0.71f, 0.88f),
+                    backElbow = Offset(0.68f, 0.72f), backHand = Offset(0.69f, 0.88f),
+                    hip = Offset(0.48f, 0.85f),
+                    frontKnee = Offset(0.32f, 0.86f), frontAnkle = Offset(0.16f, 0.88f),
+                    backKnee = Offset(0.30f, 0.86f), backAnkle = Offset(0.14f, 0.88f),
+                    breathRadiusScale = 1.40f
+                )
+            )
+        )
+    )
+
     fun byId(id: String): UYogaRoutine? = when (id) {
         "surya", "surya_namaskar" -> surya
         "tadasana" -> tadasana
         "vrikshasana" -> vrikshasana
         "anulom_vilom" -> anulomVilom
+        "vajrasana" -> vajrasana
+        "padmasana" -> padmasana
+        "trikonasana" -> trikonasana
+        "bhujangasana" -> bhujangasana
         else -> null
     }
 }

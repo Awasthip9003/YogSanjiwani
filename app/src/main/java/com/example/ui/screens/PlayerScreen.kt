@@ -595,6 +595,10 @@ fun PlayerScreen(
                         step.id.contains("tadasana") -> "tadasana"
                         step.id.contains("vrikshasana") || step.id.contains("vriksha") -> "vrikshasana"
                         step.id.contains("anulom") -> "anulom_vilom"
+                        step.id.contains("vajrasana") -> "vajrasana"
+                        step.id.contains("padmasana") -> "padmasana"
+                        step.id.contains("trikonasana") || step.id.contains("trikona") -> "trikonasana"
+                        step.id.contains("bhujangasana") || step.id.contains("bhujanga") -> "bhujangasana"
                         else -> null
                     }
                     val hasUniversal = universalRoutineId != null && UniversalYogaRepository.byId(universalRoutineId) != null
