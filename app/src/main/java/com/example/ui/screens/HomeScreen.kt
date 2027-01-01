@@ -157,8 +157,7 @@ fun HomeScreen(
 
             item { SectionTitle(allYogaTypesTitle(lang)) }
 
-            val allRoutines = remember { YogaRoutinesRepository.allRoutines }
-            items(allRoutines, key = { it.id }) { routine ->
+            items(YogaRoutinesRepository.allRoutines, key = { it.id }) { routine ->
                 DashboardRoutineCard(
                     routine = routine,
                     language = lang,
