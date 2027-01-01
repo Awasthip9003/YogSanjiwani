@@ -120,8 +120,10 @@ import com.example.ui.components.AutoLoopYogaGifContainer
 import com.example.ui.components.HumanInstructorCoachCard
 import com.example.ui.components.MandalaBackdrop
 import com.example.ui.components.NaturalHumanInstructorStage
+import com.example.ui.components.SuryaSpriteGifAnimator
 import com.example.ui.components.UniversalYogaAnimatedPlayer
 import com.example.ui.components.UniversalYogaRepository
+import com.example.R
 import com.example.data.YogaAnimationType
 import com.example.ui.components.StepCountdownStrip
 import com.example.ui.components.StepProgressBar
@@ -603,7 +605,16 @@ fun PlayerScreen(
                     }
                     val hasUniversal = universalRoutineId != null && UniversalYogaRepository.byId(universalRoutineId) != null
 
-                    if (hasUniversal && customGifPath == null) {
+                    if (step.animationType == YogaAnimationType.SURYA_NAMASKAR && customGifPath == null) {
+                        SuryaSpriteGifAnimator(
+                            spriteSheetResId = R.drawable.surya_12_steps,
+                            isPlaying = uiState.isPlaying,
+                            showChrome = false,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("player_surya_sprite_anim")
+                        )
+                    } else if (hasUniversal && customGifPath == null) {
                         UniversalYogaAnimatedPlayer(
                             routineId = universalRoutineId!!,
                             language = lang,
