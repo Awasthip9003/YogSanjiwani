@@ -120,7 +120,8 @@ import com.example.ui.components.AutoLoopYogaGifContainer
 import com.example.ui.components.HumanInstructorCoachCard
 import com.example.ui.components.MandalaBackdrop
 import com.example.ui.components.NaturalHumanInstructorStage
-import com.example.ui.components.SuryaNamaskarAnimatedPlayer
+import com.example.ui.components.UniversalYogaAnimatedPlayer
+import com.example.ui.components.UniversalYogaRepository
 import com.example.data.YogaAnimationType
 import com.example.ui.components.StepCountdownStrip
 import com.example.ui.components.StepProgressBar
@@ -589,14 +590,24 @@ fun PlayerScreen(
                         .height(296.dp)
                         .clip(RoundedCornerShape(26.dp))
                 ) {
-                    if (step.animationType == YogaAnimationType.SURYA_NAMASKAR && customGifPath == null) {
-                        SuryaNamaskarAnimatedPlayer(
+                    val universalRoutineId = when {
+                        step.animationType == YogaAnimationType.SURYA_NAMASKAR -> "surya"
+                        step.id.contains("tadasana") -> "tadasana"
+                        step.id.contains("vrikshasana") || step.id.contains("vriksha") -> "vrikshasana"
+                        step.id.contains("anulom") -> "anulom_vilom"
+                        else -> null
+                    }
+                    val hasUniversal = universalRoutineId != null && UniversalYogaRepository.byId(universalRoutineId) != null
+
+                    if (hasUniversal && customGifPath == null) {
+                        UniversalYogaAnimatedPlayer(
+                            routineId = universalRoutineId!!,
                             language = lang,
                             autoPlay = uiState.isPlaying,
                             showControls = false,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .testTag("player_surya_namaskar_player")
+                                .testTag("player_universal_yoga_anim")
                         )
                     } else if (isGifActive) {
                         AutoLoopYogaGifContainer(
