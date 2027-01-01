@@ -93,7 +93,7 @@ fun HomeScreen(
     val strings = uiState.strings
     val progress = uiState.userProgress
 
-    val primaryDaily = remember { YogaRoutinesRepository.daily20Routine }
+    val primaryDaily = remember { YogaRoutinesRepository.findRoutineById("daily_20") }
     val recommended = remember {
         val wanted = listOf("tadasana", "vrikshasana", "bhujangasana", "vajrasana")
         val fromDaily = primaryDaily.steps.filter { it.id in wanted }
@@ -218,7 +218,7 @@ private fun formatNum(value: Int, language: AppLanguage): String =
 
 private fun routineForCategory(category: RoutineCategory): YogaRoutine {
     return YogaRoutinesRepository.allRoutines.firstOrNull { it.category == category }
-        ?: YogaRoutinesRepository.daily20Routine
+        ?: YogaRoutinesRepository.findRoutineById("daily_20")
 }
 
 @Composable
