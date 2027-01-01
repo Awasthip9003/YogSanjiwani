@@ -25,6 +25,8 @@ data class TtsEngineOption(
     val label: String
 )
 
+private enum class DetectedGender { FEMALE, MALE, UNKNOWN }
+
 data class VoiceDiagnostics(
     val enginePackage: String = "",
     val engineLabel: String = "",
