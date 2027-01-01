@@ -177,6 +177,7 @@ fun HomeScreen(
                 if (poseType != null) {
                     AnimatedAsanaStepCard(
                         poseType = poseType,
+                        language = lang,
                         onClick = {
                             onSelectRoutine(primaryDaily.id)
                             onStartRoutine(primaryDaily.id)
