@@ -59,7 +59,9 @@ import com.example.data.YogaRoutine
 import com.example.data.YogaRoutinesRepository
 import com.example.data.YogaStep
 import com.example.ui.YogaUiState
+import com.example.ui.components.AnimatedAsanaStepCard
 import com.example.ui.components.AppBottomNav
+import com.example.ui.components.AsanaPoseType
 import com.example.ui.theme.yogColors
 import java.io.File
 import kotlin.math.roundToInt
@@ -166,18 +168,34 @@ fun HomeScreen(
             item { SectionTitle("शिफारस केलेली आसने") }
 
             items(recommended, key = { it.id }) { step ->
-                AsanaItemCard(
-                    step = step,
-                    language = lang,
-                    onClick = {
-                        onSelectRoutine(primaryDaily.id)
-                        onStartRoutine(primaryDaily.id)
-                    },
-                    onAudioGuideClick = {
-                        onSelectRoutine(primaryDaily.id)
-                        onStartRoutine(primaryDaily.id)
-                    }
-                )
+                val poseType = when (step.id) {
+                    "tadasana" -> AsanaPoseType.TADASANA
+                    "vrikshasana" -> AsanaPoseType.VRIKSHASANA
+                    "bhujangasana" -> AsanaPoseType.BHUJANGASANA
+                    else -> null
+                }
+                if (poseType != null) {
+                    AnimatedAsanaStepCard(
+                        poseType = poseType,
+                        onClick = {
+                            onSelectRoutine(primaryDaily.id)
+                            onStartRoutine(primaryDaily.id)
+                        }
+                    )
+                } else {
+                    AsanaItemCard(
+                        step = step,
+                        language = lang,
+                        onClick = {
+                            onSelectRoutine(primaryDaily.id)
+                            onStartRoutine(primaryDaily.id)
+                        },
+                        onAudioGuideClick = {
+                            onSelectRoutine(primaryDaily.id)
+                            onStartRoutine(primaryDaily.id)
+                        }
+                    )
+                }
             }
 
             item {
