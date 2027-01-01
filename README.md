@@ -14,6 +14,14 @@
 - **Progress Tracking and Reminders:** Practice progress tracking, local persistence with DataStore, and daily reminder notifications.
 - **Multi-language Support:** Marathi (`mr`), Hindi (`hi`), and English (`en`).
 
+## Download the Latest APK
+
+The newest debug APK is published automatically through GitHub Releases after each successful build on the `main` branch.
+
+- **[Download YogSanjeevani Latest APK](https://github.com/Awasthip9003/YogSanjiwani/releases/tag/latest)**
+- [Open the Latest APK Release Page](https://github.com/Awasthip9003/YogSanjiwani/releases/latest)
+- [View GitHub Actions Build History](https://github.com/Awasthip9003/YogSanjiwani/actions)
+
 ## Tech Stack
 
 | Area | Technology |
